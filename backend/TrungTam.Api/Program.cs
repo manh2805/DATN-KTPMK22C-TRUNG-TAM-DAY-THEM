@@ -65,6 +65,13 @@ builder.Services.AddSwaggerGen(options =>
 
 var app = builder.Build();
 
+// Chạy "dotnet run -- --du-lieu-mau" để tạo bảng và dữ liệu giả rồi thoát.
+if (args.Contains("--du-lieu-mau"))
+{
+    await DuLieuMau.Tao(app.Services, app.Configuration);
+    return;
+}
+
 app.UseExceptionHandler();
 app.UseSwagger();
 app.UseSwaggerUI();
