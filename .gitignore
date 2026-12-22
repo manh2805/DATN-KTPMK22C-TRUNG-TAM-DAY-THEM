@@ -1,0 +1,22 @@
+# .NET
+bin/
+obj/
+TestResults/
+*.user
+.vs/
+
+# Giao diện
+node_modules/
+dist/
+
+# Cấu hình riêng trên từng máy, có mật khẩu
+.env
+.env.*
+!.env.example
+appsettings.Local.json
+
+# Công cụ soạn thảo, hệ điều hành
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

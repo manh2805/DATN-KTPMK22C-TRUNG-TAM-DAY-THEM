@@ -1,0 +1,23 @@
+namespace TrungTam.Api.Entities;
+
+// Các danh sách giá trị cố định. Trong CSDL lưu bằng chữ, ví dụ 'DangHoc'.
+
+public enum TrangThaiTaiKhoan { HoatDong, DaKhoa }
+
+public enum HinhThucLop { ChinhKhoa, PhanHoa, TangCuong, HocDuoi }
+
+public enum TrangThaiLop { DangMo, DaDong }
+
+public enum NhiemVu { GiaoVienChinh, GiaoVienDayThay, QuanSinh }
+
+public enum TrangThaiHocSinh { ChoXepLop, DangHoc, TamNghi, NghiHan, ChuyenCoSo }
+
+public enum QuanHe { Bo, Me, Khac }
+
+public enum HinhThucNop { TienMat, ChuyenKhoan }
+
+public enum TrangThaiDangKy { DangKy, DaDung }
+
+public enum LoaiXepLop { HocChinh, HocDuoi }
+
+public enum LoaiPhi { ChinhKhoa, PhanHoa, HocDuoi, GiayKiemTra, DatCoc }

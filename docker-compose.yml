@@ -1,0 +1,15 @@
+# Chạy PostgreSQL trên máy cá nhân: docker compose up -d
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: trung_tam
+      POSTGRES_USER: trungtam
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Chưa đặt DB_PASSWORD trong file .env}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - du_lieu_db:/var/lib/postgresql/data
+
+volumes:
+  du_lieu_db:
