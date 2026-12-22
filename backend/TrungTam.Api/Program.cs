@@ -19,6 +19,8 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<NguoiDungHienTai>();
 builder.Services.AddScoped<XacThucService>();
 builder.Services.AddScoped<TaiKhoanService>();
+builder.Services.AddScoped<PhanCongService>();
+builder.Services.AddScoped<LopHocService>();
 
 // 3. Controller, JSON và thông báo lỗi
 builder.Services.AddControllers(options =>
