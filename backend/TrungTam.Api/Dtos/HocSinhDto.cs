@@ -113,5 +113,5 @@ public record HocSinhChiTietDto(int Id, string MaHs, string HoTen, short Khoi, s
     List<PhuHuynhDto> PhuHuynh, List<DangKyHocDto> MonDangKy, List<DatCocDto> DatCoc,
     List<LichSuTrangThaiDto> LichSu);
 
-/// <summary>Tiền cọc trả lại chỉ có giá trị khi học sinh nghỉ hẳn.</summary>
-public record KetQuaDoiTrangThaiDto(TrangThaiHocSinh TrangThai, decimal? TienCocTraLai);
+/// <summary>TienCocChoQuyetToan là tiền cọc kế toán cần quyết toán, chỉ có giá trị khi học sinh nghỉ hẳn.</summary>
+public record KetQuaDoiTrangThaiDto(TrangThaiHocSinh TrangThai, decimal? TienCocChoQuyetToan);

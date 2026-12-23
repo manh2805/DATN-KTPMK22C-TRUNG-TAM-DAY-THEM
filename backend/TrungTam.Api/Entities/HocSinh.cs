@@ -107,4 +107,8 @@ public class XepLop
 
     /// <summary>Để trống là đang học.</summary>
     public DateOnly? NgayKetThuc { get; set; }
+
+    /// <summary>Giáo viên hoặc quản sinh xác nhận học đuổi đạt. Để trống là chưa đạt.</summary>
+    public int? NguoiXacNhanDatId { get; set; }
+    public NhanSu? NguoiXacNhanDat { get; set; }
 }

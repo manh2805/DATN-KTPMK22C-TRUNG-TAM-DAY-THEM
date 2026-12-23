@@ -79,33 +79,118 @@ public class LopHocTests(MayChuThu may)
         Assert.Equal(5, ketQua.Count(x => x.StatusCode == HttpStatusCode.Conflict));
     }
 
+    /// <summary>Xếp một học sinh vào lớp đã học 30 ngày, tức là phải học đuổi từ 7 ngày trước.</summary>
+    private async Task<(HocSinhChiTietDto HocSinh, int XepLopId)> ThemHocSinhHocDuoi(HttpClient qlcs, int lopId)
+    {
+        var (hocSinh, dangKy) = await may.ThemHocSinhDaThi(qlcs);
+        var xep = await (await may.XepLop(qlcs, dangKy, lopId, HomNay.AddDays(-7))).DocJson<KetQuaXepLopDto>();
+        Assert.Equal(LoaiXepLop.HocDuoi, xep.Loai);
+        return (hocSinh, xep.XepLopId);
+    }
+
+    private static Task<HttpResponseMessage> ChuyenLop(HttpClient client, int xepLopId, int lopHocId, DateOnly ngayChuyen) =>
+        client.PostAsJsonAsync($"/api/phan-lop/{xepLopId}/chuyen-lop", new { lopHocId, ngayChuyen });
+
     [Fact]
-    public async Task LopDaHocHon2Tuan_HocDuoi_XacNhanDatMoiVaoLop()
+    public async Task HocDuoi_GiaoVienXacNhanDat_QuanLyMoiXepVaoLop()
     {
         var qlcs = await may.DangNhap("qlcs1");
-        var lop = await may.ThemLop(qlcs, may.LopMau(HomNay.AddDays(-30)));
-        var (hocSinh, dangKy) = await may.ThemHocSinhDaThi(qlcs);
+        var lop = await may.ThemLop(qlcs, may.LopMau(HomNay.AddDays(-30), thu: 6));
+        (await PhanCong(qlcs, lop.Id, may.NhanSu["giaovien1"], "GiaoVienChinh", HomNay)).EnsureSuccessStatusCode();
+        var (hocSinh, xepLopId) = await ThemHocSinhHocDuoi(qlcs, lop.Id);
+        var xacNhan = $"/api/lop-hoc/{lop.Id}/hoc-sinh/{xepLopId}/xac-nhan-dat";
 
-        var xep = await (await may.XepLop(qlcs, dangKy, lop.Id, HomNay.AddDays(-7))).DocJson<KetQuaXepLopDto>();
-        Assert.Equal(LoaiXepLop.HocDuoi, xep.Loai);
+        // Học đuổi chưa tính vào sĩ số, nhưng lớp chưa đóng được và chưa xếp vào lớp được.
         Assert.Equal(0, (await qlcs.Doc<LopHocChiTietDto>($"/api/lop-hoc/{lop.Id}")).SiSo);
-        Assert.Contains(await qlcs.Doc<List<HocDuoiDto>>($"/api/phan-lop/hoc-duoi?{Loc()}"), x => x.XepLopId == xep.XepLopId);
-
-        // Lớp còn học sinh học đuổi thì chưa đóng được.
         Assert.Equal(HttpStatusCode.Conflict, (await qlcs.PostAsync($"/api/lop-hoc/{lop.Id}/dong", null)).StatusCode);
-        // Ngày vào lớp trùng ngày bắt đầu học đuổi thì hai khoảng ngày chồng nhau.
-        Assert.Equal(HttpStatusCode.BadRequest,
-            (await qlcs.PostAsJsonAsync($"/api/phan-lop/{xep.XepLopId}/xac-nhan-dat", new { ngay = HomNay.AddDays(-7) })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await ChuyenLop(qlcs, xepLopId, lop.Id, HomNay)).StatusCode);
 
-        await (await qlcs.PostAsJsonAsync($"/api/phan-lop/{xep.XepLopId}/xac-nhan-dat", new { ngay = HomNay })).DocJson<KetQuaXepLopDto>();
+        // Quản lý cơ sở và giáo viên không dạy lớp này thì không xác nhận được.
+        Assert.Equal(HttpStatusCode.Forbidden, (await qlcs.PostAsync(xacNhan, null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await (await may.DangNhap("giaovien2")).PostAsync(xacNhan, null)).StatusCode);
+
+        var giaoVien = await may.DangNhap("giaovien1");
+        (await giaoVien.PostAsync(xacNhan, null)).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.Conflict, (await giaoVien.PostAsync(xacNhan, null)).StatusCode);
+        Assert.True((await giaoVien.Doc<List<HocSinhTrongLopDto>>($"/api/lop-hoc/{lop.Id}/hoc-sinh")).Single().DaXacNhanDat);
+        var hocDuoi = (await qlcs.Doc<List<HocDuoiDto>>($"/api/phan-lop/hoc-duoi?{Loc()}")).Single(x => x.XepLopId == xepLopId);
+        Assert.Equal("giaovien1", hocDuoi.NguoiXacNhanDat);
+        Assert.Equal(TrangThaiHocSinh.ChoXepLop, (await qlcs.Doc<HocSinhChiTietDto>($"/api/hoc-sinh/{hocSinh.Id}")).TrangThai);
+
+        // Ngày vào lớp trùng ngày bắt đầu học đuổi thì hai khoảng ngày chồng nhau.
+        Assert.Equal(["ngayChuyen"], await (await ChuyenLop(qlcs, xepLopId, lop.Id, HomNay.AddDays(-7))).CacOLoi());
+        await (await ChuyenLop(qlcs, xepLopId, lop.Id, HomNay)).DocJson<KetQuaXepLopDto>();
+
         Assert.Equal(1, (await qlcs.Doc<LopHocChiTietDto>($"/api/lop-hoc/{lop.Id}")).SiSo);
         Assert.Equal(TrangThaiHocSinh.DangHoc, (await qlcs.Doc<HocSinhChiTietDto>($"/api/hoc-sinh/{hocSinh.Id}")).TrangThai);
-        var cacLan = await may.TruyVan(db => db.XepLop.Where(x => x.DangKyHocId == dangKy).OrderBy(x => x.NgayBatDau).ToListAsync());
+        var cacLan = await may.TruyVan(db => db.XepLop.Where(x => x.LopHocId == lop.Id).OrderBy(x => x.NgayBatDau).ToListAsync());
         Assert.Equal([HomNay.AddDays(-1), null], cacLan.Select(x => x.NgayKetThuc));
         Assert.Equal(HomNay, cacLan[1].NgayBatDau);
-        // Bấm lần hai thì báo lỗi.
-        Assert.Equal(HttpStatusCode.BadRequest,
-            (await qlcs.PostAsJsonAsync($"/api/phan-lop/{xep.XepLopId}/xac-nhan-dat", new { ngay = HomNay })).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await ChuyenLop(qlcs, xepLopId, lop.Id, HomNay)).StatusCode);
+    }
+
+    [Fact]
+    public async Task HocDuoiDat_LopDaDu_XepSangLopKhac()
+    {
+        var qlcs = await may.DangNhap("qlcs1");
+        var lop = await may.ThemLop(qlcs, may.LopMau(HomNay.AddDays(-30), siSoToiDa: 1, thu: 7, gioBatDau: "07:30", gioKetThuc: "10:15"));
+        var lopKhac = await may.ThemLop(qlcs, may.LopMau(HomNay.AddDays(-30)));
+        (await PhanCong(qlcs, lop.Id, may.NhanSu["quansinh1"], "QuanSinh", HomNay)).EnsureSuccessStatusCode();
+        var (_, xepLopId) = await ThemHocSinhHocDuoi(qlcs, lop.Id);
+        // Em khác vào học từ đầu nên chiếm chỗ duy nhất.
+        (await may.XepLop(qlcs, (await may.ThemHocSinhDaThi(qlcs)).DangKyToan, lop.Id, HomNay.AddDays(-30))).EnsureSuccessStatusCode();
+        (await (await may.DangNhap("quansinh1")).PostAsync($"/api/lop-hoc/{lop.Id}/hoc-sinh/{xepLopId}/xac-nhan-dat", null))
+            .EnsureSuccessStatusCode();
+
+        Assert.Equal(HttpStatusCode.Conflict, (await ChuyenLop(qlcs, xepLopId, lop.Id, HomNay)).StatusCode);
+        // Báo lớp đủ thì dòng học đuổi phải còn nguyên.
+        Assert.Contains(await qlcs.Doc<List<HocDuoiDto>>($"/api/phan-lop/hoc-duoi?{Loc()}"), x => x.XepLopId == xepLopId);
+
+        await (await ChuyenLop(qlcs, xepLopId, lopKhac.Id, HomNay)).DocJson<KetQuaXepLopDto>();
+        Assert.Equal(1, (await qlcs.Doc<LopHocChiTietDto>($"/api/lop-hoc/{lopKhac.Id}")).SiSo);
+        Assert.DoesNotContain(await qlcs.Doc<List<HocDuoiDto>>($"/api/phan-lop/hoc-duoi?{Loc()}"), x => x.XepLopId == xepLopId);
+    }
+
+    [Fact]
+    public async Task ChuyenLop_KetThucLopCuHomTruoc_VaoLopMoi()
+    {
+        var qlcs = await may.DangNhap("qlcs1");
+        var lopCu = await may.ThemLop(qlcs, may.LopMau(HomNay.AddDays(-10)));
+        var lopMoi = await may.ThemLop(qlcs, may.LopMau(HomNay.AddDays(-30)));
+        var lopAnh = await may.ThemLop(qlcs, may.LopMau(HomNay.AddDays(-10), mon: "ANH"));
+        var lopTangCuong = await may.ThemLop(qlcs, may.LopMau(HomNay.AddDays(-10), hinhThuc: "TangCuong"));
+        var (hocSinh, dangKy) = await may.ThemHocSinhDaThi(qlcs);
+        var xep = await (await may.XepLop(qlcs, dangKy, lopCu.Id, HomNay.AddDays(-5))).DocJson<KetQuaXepLopDto>();
+
+        Assert.Equal(HttpStatusCode.Conflict, (await ChuyenLop(qlcs, xep.XepLopId, lopCu.Id, HomNay)).StatusCode);
+        Assert.Equal(["lopHocId"], await (await ChuyenLop(qlcs, xep.XepLopId, lopAnh.Id, HomNay)).CacOLoi());
+        Assert.Equal(["lopHocId"], await (await ChuyenLop(qlcs, xep.XepLopId, lopTangCuong.Id, HomNay)).CacOLoi());
+        Assert.Equal(["ngayChuyen"], await (await ChuyenLop(qlcs, xep.XepLopId, lopMoi.Id, HomNay.AddDays(2))).CacOLoi());
+
+        // Lớp mới đã học hơn 2 tuần nhưng em đã học chính môn này nên không phải học đuổi.
+        var ketQua = await (await ChuyenLop(qlcs, xep.XepLopId, lopMoi.Id, HomNay)).DocJson<KetQuaXepLopDto>();
+        Assert.Equal(LoaiXepLop.HocChinh, ketQua.Loai);
+        Assert.Equal(0, (await qlcs.Doc<LopHocChiTietDto>($"/api/lop-hoc/{lopCu.Id}")).SiSo);
+        Assert.Equal(1, (await qlcs.Doc<LopHocChiTietDto>($"/api/lop-hoc/{lopMoi.Id}")).SiSo);
+        var cacLop = (await qlcs.Doc<HocSinhChiTietDto>($"/api/hoc-sinh/{hocSinh.Id}")).MonDangKy.Single(x => x.Id == dangKy).Lop;
+        Assert.Equal(HomNay.AddDays(-1), cacLop.Single(x => x.LopHocId == lopCu.Id).NgayKetThuc);
+        Assert.Equal(HomNay, cacLop.Single(x => x.LopHocId == lopMoi.Id).NgayBatDau);
+    }
+
+    [Fact]
+    public async Task ChuyenLop_CungLucVaoChoCuoi_ChiMotNguoiDuoc()
+    {
+        var qlcs = await may.DangNhap("qlcs1");
+        var lopCu = await may.ThemLop(qlcs, may.LopMau(HomNay.AddDays(-10)));
+        var lopMoi = await may.ThemLop(qlcs, may.LopMau(HomNay.AddDays(-10), siSoToiDa: 1));
+        var cacLan = new List<int>();
+        for (var i = 0; i < 5; i++)
+            cacLan.Add((await (await may.XepLop(qlcs, (await may.ThemHocSinhDaThi(qlcs)).DangKyToan, lopCu.Id, HomNay.AddDays(-5)))
+                .DocJson<KetQuaXepLopDto>()).XepLopId);
+
+        var ketQua = await Task.WhenAll(cacLan.Select(x => ChuyenLop(qlcs, x, lopMoi.Id, HomNay)));
+        Assert.Equal(1, ketQua.Count(x => x.IsSuccessStatusCode));
+        Assert.Equal(4, (await qlcs.Doc<LopHocChiTietDto>($"/api/lop-hoc/{lopCu.Id}")).SiSo);
     }
 
     [Fact]
@@ -123,7 +208,7 @@ public class LopHocTests(MayChuThu may)
     }
 
     [Fact]
-    public async Task ChuyenLop_DaTungHocChinh_KhongPhaiHocDuoi()
+    public async Task RoiLopRoiVaoLopKhac_DaTungHocChinh_KhongPhaiHocDuoi()
     {
         var qlcs = await may.DangNhap("qlcs1");
         var lopMoi = await may.ThemLop(qlcs, may.LopMau(HomNay));
@@ -201,6 +286,54 @@ public class LopHocTests(MayChuThu may)
         Assert.Equal(["donGia"], await quaRe.CacOLoi());
         var lop = await may.ThemLop(qlcs, may.LopMau(HomNay, siSoToiDa: 15, hinhThuc: "PhanHoa"));
         Assert.Equal(120_000, lop.DonGia);
+    }
+
+    [Fact]
+    public async Task TrungPhong_CungCoSoCungGio_BiChan()
+    {
+        var qlcs = await may.DangNhap("qlcs1");
+        var lop = await may.ThemLop(qlcs, may.LopMau(HomNay, thu: 3, phong: "A101"));
+        var trung = await qlcs.PostAsJsonAsync("/api/lop-hoc",
+            may.LopMau(HomNay, thu: 3, gioBatDau: "19:00", gioKetThuc: "21:00", phong: "a101"));
+        Assert.Equal(HttpStatusCode.Conflict, trung.StatusCode);
+        Assert.Contains(lop.MaLop, await trung.Content.ReadAsStringAsync());
+
+        // Học nối tiếp nhau thì không trùng. Sửa chính lớp đó cũng không tự báo trùng với mình.
+        var noiTiep = await may.ThemLop(qlcs, may.LopMau(HomNay, thu: 3, gioBatDau: "19:45", gioKetThuc: "21:00", phong: "A101"));
+        Task<HttpResponseMessage> Sua(string gioBatDau) => qlcs.PutAsJsonAsync($"/api/lop-hoc/{noiTiep.Id}", new
+        {
+            tenLop = noiTiep.TenLop, siSoToiDa = 30, diemChuan = 7, diemQuaKscl = 6, ngayKhaiGiang = HomNay,
+            lichHoc = new[] { new { thu = 3, gioBatDau, gioKetThuc = "21:15", phong = "A101" } }
+        });
+        (await Sua("19:45")).EnsureSuccessStatusCode();
+        Assert.Equal(["lichHoc"], await (await Sua("19:30")).CacOLoi());
+
+        // Lớp cũ đóng rồi thì phòng trống trở lại.
+        (await qlcs.PostAsync($"/api/lop-hoc/{lop.Id}/dong", null)).EnsureSuccessStatusCode();
+        (await Sua("19:30")).EnsureSuccessStatusCode();
+    }
+
+    [Fact]
+    public async Task HaiLopCungLucGiuMotPhong_ChiMotLopDuoc()
+    {
+        var qlcs = await may.DangNhap("qlcs1");
+        var ketQua = await Task.WhenAll(Enumerable.Range(0, 5)
+            .Select(_ => qlcs.PostAsJsonAsync("/api/lop-hoc", may.LopMau(HomNay, phong: "B202"))));
+        Assert.Equal(1, ketQua.Count(x => x.IsSuccessStatusCode));
+        Assert.Equal(4, ketQua.Count(x => x.StatusCode == HttpStatusCode.Conflict));
+    }
+
+    [Fact]
+    public async Task KhoangDiemDauVao_HienKhiPhanLop_TuPhaiNhoHonDen()
+    {
+        var qlcs = await may.DangNhap("qlcs1");
+        var lop = await may.ThemLop(qlcs, may.LopMau(HomNay, diemDauVaoTu: 5, diemDauVaoDen: 7.5m));
+        var lopConCho = (await qlcs.Doc<List<LopConChoDto>>($"/api/phan-lop/lop-con-cho?{Loc()}")).Single(x => x.Id == lop.Id);
+        Assert.Equal(5m, lopConCho.DiemDauVaoTu);
+        Assert.Equal(7.5m, lopConCho.DiemDauVaoDen);
+
+        var nguoc = await qlcs.PostAsJsonAsync("/api/lop-hoc", may.LopMau(HomNay, diemDauVaoTu: 8, diemDauVaoDen: 5));
+        Assert.Equal(["diemDauVaoDen"], await nguoc.CacOLoi());
     }
 
     [Fact]

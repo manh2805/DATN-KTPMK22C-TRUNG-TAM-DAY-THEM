@@ -103,7 +103,7 @@ public class PhanCongService(AppDbContext db, NguoiDungHienTai nguoiDung)
                 if (lop.LichHoc.Any(buoi => QuyDinh.TrungLich(
                         buoi, tuNgay, phanCong.DenNgay, buoiKhac, khac.TuNgay, khac.DenNgay)))
                     throw LoiNghiepVu.XungDot(
-                        $"{khac.NhanSu.HoTen} đã có lớp {khac.LopHoc.MaLop} vào {TenThu(buoiKhac.Thu)}, " +
+                        $"{khac.NhanSu.HoTen} đã có lớp {khac.LopHoc.MaLop} vào {QuyDinh.TenThu(buoiKhac.Thu)}, " +
                         $"{buoiKhac.GioBatDau:HH:mm}-{buoiKhac.GioKetThuc:HH:mm}.", truong);
     }
 
@@ -139,6 +139,4 @@ public class PhanCongService(AppDbContext db, NguoiDungHienTai nguoiDung)
 
     private static string VaiTroCan(NhiemVu nhiemVu) =>
         nhiemVu == NhiemVu.QuanSinh ? MaVaiTro.QuanSinh : MaVaiTro.GiaoVien;
-
-    private static string TenThu(short thu) => thu == 8 ? "Chủ nhật" : $"thứ {thu}";
 }

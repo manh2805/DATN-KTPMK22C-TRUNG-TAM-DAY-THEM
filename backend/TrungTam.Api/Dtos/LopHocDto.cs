@@ -23,6 +23,13 @@ public class LopHocSuaDto
     [Range(1, 200, ErrorMessage = "Số học sinh tối đa phải từ 1 đến 200.")]
     public short SiSoToiDa { get; set; }
 
+    /// <summary>Khoảng điểm thi đầu vào của lớp, để gợi ý khi phân lớp. Có thể để trống.</summary>
+    [Range(0, 10, ErrorMessage = "Điểm đầu vào phải từ 0 đến 10.")]
+    public decimal? DiemDauVaoTu { get; set; }
+
+    [Range(0, 10, ErrorMessage = "Điểm đầu vào phải từ 0 đến 10.")]
+    public decimal? DiemDauVaoDen { get; set; }
+
     [Range(0, 10, ErrorMessage = "Điểm chuẩn phải từ 0 đến 10.")]
     public decimal DiemChuan { get; set; }
 
@@ -78,11 +85,12 @@ public record LopHocDongDto(int Id, string MaLop, string TenLop, short Khoi, int
     List<string> GiaoVien, List<string> QuanSinh);
 
 public record LopHocChiTietDto(int Id, string MaLop, string TenLop, short Khoi, int MonHocId, string TenMon, int CoSoId,
-    string TenCoSo, string NamHoc, HinhThucLop HinhThuc, int SiSo, int SiSoToiDa, decimal DiemChuan,
-    decimal DiemQuaKscl, decimal? DonGia, DateOnly NgayKhaiGiang, TrangThaiLop TrangThai,
+    string TenCoSo, string NamHoc, HinhThucLop HinhThuc, int SiSo, int SiSoToiDa, decimal? DiemDauVaoTu,
+    decimal? DiemDauVaoDen, decimal DiemChuan, decimal DiemQuaKscl, decimal? DonGia, DateOnly NgayKhaiGiang, TrangThaiLop TrangThai,
     List<LichHocDto> LichHoc, List<PhanCongDto> PhanCong);
 
+/// <summary>DaXacNhanDat chỉ có nghĩa với học sinh đang học đuổi.</summary>
 public record HocSinhTrongLopDto(int XepLopId, int HocSinhId, string MaHs, string HoTen, string? Truong,
-    TrangThaiHocSinh TrangThai, LoaiXepLop Loai, DateOnly NgayBatDau);
+    TrangThaiHocSinh TrangThai, LoaiXepLop Loai, DateOnly NgayBatDau, bool DaXacNhanDat);
 
 public record NhanSuDto(int Id, string HoTen);

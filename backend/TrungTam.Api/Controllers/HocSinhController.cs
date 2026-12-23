@@ -61,7 +61,7 @@ public class HocSinhController(HocSinhService service) : ControllerBase
         return NoContent();
     }
 
-    /// <summary>Đổi trạng thái: tạm nghỉ, nghỉ hẳn, chuyển cơ sở, đi học lại.</summary>
+    /// <summary>Đổi trạng thái: tạm nghỉ, đình chỉ, nghỉ hẳn, chuyển cơ sở, đi học lại.</summary>
     [HttpPost("{id}/trang-thai")]
     public async Task<ActionResult<KetQuaDoiTrangThaiDto>> DoiTrangThai(int id, DoiTrangThaiDto dto) =>
         await service.DoiTrangThai(id, dto);

@@ -116,7 +116,8 @@ public class MayChuThu : WebApplicationFactory<Program>, IAsyncLifetime
     }
 
     public object LopMau(DateOnly ngayKhaiGiang, int siSoToiDa = 30, string mon = "TOAN", string hinhThuc = "ChinhKhoa",
-        string? tenLop = null, int thu = 2, string gioBatDau = "17:00", string gioKetThuc = "19:45", decimal? donGia = null) => new
+        string? tenLop = null, int thu = 2, string gioBatDau = "17:00", string gioKetThuc = "19:45", decimal? donGia = null,
+        string? phong = null, decimal? diemDauVaoTu = null, decimal? diemDauVaoDen = null) => new
     {
         tenLop = tenLop ?? $"9T{SoMoi()}",
         coSoId = CoSo1,
@@ -125,11 +126,13 @@ public class MayChuThu : WebApplicationFactory<Program>, IAsyncLifetime
         namHoc = "2026-2027",
         hinhThuc,
         siSoToiDa,
+        diemDauVaoTu,
+        diemDauVaoDen,
         diemChuan = 7,
         diemQuaKscl = 6,
         donGia,
         ngayKhaiGiang,
-        lichHoc = new[] { new { thu, gioBatDau, gioKetThuc, phong = "P1" } }
+        lichHoc = new[] { new { thu, gioBatDau, gioKetThuc, phong = phong ?? $"P{SoMoi()}" } }
     };
 
     public async Task<HocSinhChiTietDto> ThemHocSinh(HttpClient client, object? duLieu = null) =>

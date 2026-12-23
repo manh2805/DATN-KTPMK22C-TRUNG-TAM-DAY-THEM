@@ -41,4 +41,6 @@ public static class QuyDinh
     /// <summary>Thứ 2 đến thứ 7 là 2 đến 7, Chủ nhật là 8.</summary>
     public static int LayThu(DateOnly ngay) =>
         ngay.DayOfWeek == DayOfWeek.Sunday ? 8 : (int)ngay.DayOfWeek + 1;
+
+    public static string TenThu(short thu) => thu == 8 ? "Chủ nhật" : $"thứ {thu}";
 }

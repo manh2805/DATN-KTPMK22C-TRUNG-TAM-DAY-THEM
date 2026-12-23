@@ -25,6 +25,10 @@ public class LopHoc
     public HinhThucLop HinhThuc { get; set; } = HinhThucLop.ChinhKhoa;
     public short SiSoToiDa { get; set; }
 
+    /// <summary>Khoảng điểm thi đầu vào của lớp, chỉ để gợi ý khi phân lớp.</summary>
+    [Precision(4, 2)] public decimal? DiemDauVaoTu { get; set; }
+    [Precision(4, 2)] public decimal? DiemDauVaoDen { get; set; }
+
     /// <summary>Điểm chuẩn của bài kiểm tra cuối buổi.</summary>
     [Precision(4, 2)] public decimal DiemChuan { get; set; }
 

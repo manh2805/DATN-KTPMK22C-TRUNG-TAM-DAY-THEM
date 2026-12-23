@@ -7,11 +7,14 @@ using TrungTam.Api.Services;
 
 namespace TrungTam.Api.Controllers;
 
-/// <summary>Mọi vai trò xem được lớp trong phạm vi của mình, chỉ quản lý cơ sở được sửa.</summary>
+/// <summary>
+/// Mọi vai trò xem được lớp trong phạm vi của mình, chỉ quản lý cơ sở được sửa.
+/// Giáo viên, quản sinh của lớp xác nhận học đuổi đạt.
+/// </summary>
 [ApiController]
 [Route("api/lop-hoc")]
 [Authorize(Roles = $"{MaVaiTro.QuanLyTrungTam},{MaVaiTro.QuanLyCoSo},{MaVaiTro.GiaoVien},{MaVaiTro.QuanSinh},{MaVaiTro.KeToan}")]
-public class LopHocController(LopHocService service, PhanCongService phanCongService) : ControllerBase
+public class LopHocController(LopHocService service, PhanCongService phanCongService, PhanLopService phanLopService) : ControllerBase
 {
     [HttpGet]
     public async Task<ActionResult<TrangKetQua<LopHocDongDto>>> LayDanhSach(string? tuKhoa, int? coSoId, short? khoi,
@@ -24,6 +27,15 @@ public class LopHocController(LopHocService service, PhanCongService phanCongSer
     /// <summary>Học sinh đang học và đang học đuổi của lớp.</summary>
     [HttpGet("{id}/hoc-sinh")]
     public async Task<ActionResult<List<HocSinhTrongLopDto>>> LayHocSinh(int id) => await service.LayHocSinh(id);
+
+    /// <summary>Giáo viên hoặc quản sinh của lớp xác nhận học sinh học đuổi đã đạt.</summary>
+    [HttpPost("{id}/hoc-sinh/{xepLopId}/xac-nhan-dat")]
+    [Authorize(Roles = $"{MaVaiTro.GiaoVien},{MaVaiTro.QuanSinh}")]
+    public async Task<IActionResult> XacNhanDat(int id, int xepLopId)
+    {
+        await phanLopService.XacNhanDat(id, xepLopId);
+        return NoContent();
+    }
 
     [HttpPost]
     [Authorize(Roles = MaVaiTro.QuanLyCoSo)]

@@ -128,7 +128,7 @@ public class HocSinhTests(MayChuThu may)
     }
 
     [Fact]
-    public async Task NghiHan_KetThucLop_TraCoc_ConChoTrongLop()
+    public async Task NghiHan_KetThucLop_CocChoKeToanQuyetToan()
     {
         var qlcs = await may.DangNhap("qlcs1");
         var lop = await may.ThemLop(qlcs, may.LopMau(NgayGio.HomNay()));
@@ -137,15 +137,38 @@ public class HocSinhTests(MayChuThu may)
 
         var ketQua = await (await qlcs.PostAsJsonAsync($"/api/hoc-sinh/{hocSinh.Id}/trang-thai",
             new { trangThai = "NghiHan", ngayApDung = NgayGio.HomNay(), lyDo = "Chuyển nhà" })).DocJson<KetQuaDoiTrangThaiDto>();
-        Assert.Equal(1_000_000, ketQua.TienCocTraLai);
+        Assert.Equal(1_000_000, ketQua.TienCocChoQuyetToan);
 
         var chiTiet = await qlcs.Doc<HocSinhChiTietDto>($"/api/hoc-sinh/{hocSinh.Id}");
         Assert.Equal(TrangThaiHocSinh.NghiHan, chiTiet.TrangThai);
+        Assert.Null(chiTiet.DatCoc.Single().NgayTra);
         Assert.All(chiTiet.MonDangKy, x => Assert.Equal(TrangThaiDangKy.DaDung, x.TrangThai));
         Assert.All(chiTiet.MonDangKy.SelectMany(x => x.Lop), x => Assert.NotNull(x.NgayKetThuc));
         Assert.Equal(0, (await qlcs.Doc<LopHocChiTietDto>($"/api/lop-hoc/{lop.Id}")).SiSo);
         Assert.Equal([TrangThaiHocSinh.ChoXepLop, TrangThaiHocSinh.DangHoc, TrangThaiHocSinh.NghiHan],
             chiTiet.LichSu.Select(x => x.TrangThai));
+    }
+
+    [Fact]
+    public async Task DinhChi_GiuChoTrongLop_KhongXepLopMoi_RoiHocLai()
+    {
+        var qlcs = await may.DangNhap("qlcs1");
+        var lop = await may.ThemLop(qlcs, may.LopMau(NgayGio.HomNay()));
+        var lopAnh = await may.ThemLop(qlcs, may.LopMau(NgayGio.HomNay(), mon: "ANH"));
+        var (hocSinh, dangKy) = await may.ThemHocSinhDaThi(qlcs);
+        var anh = hocSinh.MonDangKy.Single(x => x.MonHocId == may.Mon["ANH"]).Id;
+        (await qlcs.PutAsJsonAsync("/api/phan-lop/diem-dau-vao", new[] { new { dangKyHocId = anh, diem = 7 } })).EnsureSuccessStatusCode();
+        (await may.XepLop(qlcs, dangKy, lop.Id)).EnsureSuccessStatusCode();
+        Task<HttpResponseMessage> DoiTrangThai(string trangThai) =>
+            qlcs.PostAsJsonAsync($"/api/hoc-sinh/{hocSinh.Id}/trang-thai",
+                new { trangThai, ngayApDung = NgayGio.HomNay(), lyDo = "Nợ học phí quá 2 tháng" });
+
+        (await DoiTrangThai("DinhChi")).EnsureSuccessStatusCode();
+        Assert.Equal(1, (await qlcs.Doc<LopHocChiTietDto>($"/api/lop-hoc/{lop.Id}")).SiSo);
+        Assert.Equal(HttpStatusCode.BadRequest, (await may.XepLop(qlcs, anh, lopAnh.Id)).StatusCode);
+
+        (await DoiTrangThai("DangHoc")).EnsureSuccessStatusCode();
+        (await may.XepLop(qlcs, anh, lopAnh.Id)).EnsureSuccessStatusCode();
     }
 
     [Fact]
@@ -160,11 +183,9 @@ public class HocSinhTests(MayChuThu may)
         await DoiTrangThai("NghiHan");
         await DoiTrangThai("ChoXepLop");
         (await qlcs.PostAsJsonAsync($"/api/hoc-sinh/{hocSinh.Id}/mon-hoc", new { monHocId = may.Mon["TOAN"] })).EnsureSuccessStatusCode();
-        (await qlcs.PostAsJsonAsync($"/api/hoc-sinh/{hocSinh.Id}/dat-coc",
-            new { soTien = 1_000_000, ngayNop = NgayGio.HomNay(), hinhThuc = "ChuyenKhoan" })).EnsureSuccessStatusCode();
 
         var chiTiet = await qlcs.Doc<HocSinhChiTietDto>($"/api/hoc-sinh/{hocSinh.Id}");
-        Assert.Equal(2, chiTiet.DatCoc.Count);
+        Assert.Equal(TrangThaiHocSinh.ChoXepLop, chiTiet.TrangThai);
         Assert.Equal(TrangThaiDangKy.DangKy, chiTiet.MonDangKy.Single(x => x.MonHocId == may.Mon["TOAN"]).TrangThai);
     }
 

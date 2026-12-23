@@ -10,7 +10,7 @@ public enum TrangThaiLop { DangMo, DaDong }
 
 public enum NhiemVu { GiaoVienChinh, GiaoVienDayThay, QuanSinh }
 
-public enum TrangThaiHocSinh { ChoXepLop, DangHoc, TamNghi, NghiHan, ChuyenCoSo }
+public enum TrangThaiHocSinh { ChoXepLop, DangHoc, TamNghi, DinhChi, NghiHan, ChuyenCoSo }
 
 public enum QuanHe { Bo, Me, Khac }
 

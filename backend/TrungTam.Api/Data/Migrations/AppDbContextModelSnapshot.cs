@@ -378,7 +378,7 @@ namespace TrungTam.Api.Data.Migrations
                         {
                             t.HasCheckConstraint("ck_hoc_sinh_khoi", "khoi BETWEEN 1 AND 12");
 
-                            t.HasCheckConstraint("ck_hoc_sinh_trang_thai", "trang_thai IN ('ChoXepLop', 'DangHoc', 'TamNghi', 'NghiHan', 'ChuyenCoSo')");
+                            t.HasCheckConstraint("ck_hoc_sinh_trang_thai", "trang_thai IN ('ChoXepLop', 'DangHoc', 'TamNghi', 'DinhChi', 'NghiHan', 'ChuyenCoSo')");
                         });
                 });
 
@@ -505,7 +505,7 @@ namespace TrungTam.Api.Data.Migrations
 
                     b.ToTable("lich_su_trang_thai", null, t =>
                         {
-                            t.HasCheckConstraint("ck_lich_su_trang_thai_trang_thai", "trang_thai IN ('ChoXepLop', 'DangHoc', 'TamNghi', 'NghiHan', 'ChuyenCoSo')");
+                            t.HasCheckConstraint("ck_lich_su_trang_thai_trang_thai", "trang_thai IN ('ChoXepLop', 'DangHoc', 'TamNghi', 'DinhChi', 'NghiHan', 'ChuyenCoSo')");
                         });
                 });
 
@@ -526,6 +526,16 @@ namespace TrungTam.Api.Data.Migrations
                         .HasPrecision(4, 2)
                         .HasColumnType("numeric(4,2)")
                         .HasColumnName("diem_chuan");
+
+                    b.Property<decimal?>("DiemDauVaoDen")
+                        .HasPrecision(4, 2)
+                        .HasColumnType("numeric(4,2)")
+                        .HasColumnName("diem_dau_vao_den");
+
+                    b.Property<decimal?>("DiemDauVaoTu")
+                        .HasPrecision(4, 2)
+                        .HasColumnType("numeric(4,2)")
+                        .HasColumnName("diem_dau_vao_tu");
 
                     b.Property<decimal>("DiemQuaKscl")
                         .HasPrecision(4, 2)
@@ -606,13 +616,21 @@ namespace TrungTam.Api.Data.Migrations
 
                             t.HasCheckConstraint("ck_lop_hoc_diem_chuan", "diem_chuan BETWEEN 0 AND 10");
 
+                            t.HasCheckConstraint("ck_lop_hoc_diem_dau_vao_den", "diem_dau_vao_den BETWEEN 0 AND 10");
+
+                            t.HasCheckConstraint("ck_lop_hoc_diem_dau_vao_tu", "diem_dau_vao_tu BETWEEN 0 AND 10");
+
                             t.HasCheckConstraint("ck_lop_hoc_diem_qua_kscl", "diem_qua_kscl BETWEEN 0 AND 10");
 
                             t.HasCheckConstraint("ck_lop_hoc_don_gia", "don_gia >= 0");
 
                             t.HasCheckConstraint("ck_lop_hoc_hinh_thuc", "hinh_thuc IN ('ChinhKhoa', 'PhanHoa', 'TangCuong', 'HocDuoi')");
 
+                            t.HasCheckConstraint("ck_lop_hoc_khoang_diem", "diem_dau_vao_den >= diem_dau_vao_tu");
+
                             t.HasCheckConstraint("ck_lop_hoc_khoi", "khoi BETWEEN 1 AND 12");
+
+                            t.HasCheckConstraint("ck_lop_hoc_phan_hoa", "hinh_thuc <> 'PhanHoa' OR si_so_toi_da <= 15");
 
                             t.HasCheckConstraint("ck_lop_hoc_si_so_toi_da", "si_so_toi_da > 0");
 
@@ -1011,6 +1029,10 @@ namespace TrungTam.Api.Data.Migrations
                         .HasColumnType("date")
                         .HasColumnName("ngay_ket_thuc");
 
+                    b.Property<int?>("NguoiXacNhanDatId")
+                        .HasColumnType("integer")
+                        .HasColumnName("nguoi_xac_nhan_dat_id");
+
                     b.HasKey("Id")
                         .HasName("pk_xep_lop");
 
@@ -1019,6 +1041,9 @@ namespace TrungTam.Api.Data.Migrations
 
                     b.HasIndex("LopHocId")
                         .HasDatabaseName("ix_xep_lop_lop_hoc_id");
+
+                    b.HasIndex("NguoiXacNhanDatId")
+                        .HasDatabaseName("ix_xep_lop_nguoi_xac_nhan_dat_id");
 
                     b.HasIndex(new[] { "DangKyHocId", "LopHocId" }, "ux_xep_lop")
                         .IsUnique()
@@ -1248,9 +1273,17 @@ namespace TrungTam.Api.Data.Migrations
                         .IsRequired()
                         .HasConstraintName("fk_xep_lop_lop_hoc_lop_hoc_id");
 
+                    b.HasOne("TrungTam.Api.Entities.NhanSu", "NguoiXacNhanDat")
+                        .WithMany()
+                        .HasForeignKey("NguoiXacNhanDatId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_xep_lop_nhan_su_nguoi_xac_nhan_dat_id");
+
                     b.Navigation("DangKyHoc");
 
                     b.Navigation("LopHoc");
+
+                    b.Navigation("NguoiXacNhanDat");
                 });
 
             modelBuilder.Entity("TrungTam.Api.Entities.DangKyHoc", b =>

@@ -136,11 +136,12 @@ public class HocSinhService(AppDbContext db, NguoiDungHienTai nguoiDung)
         if (dto.TrangThai == hocSinh.TrangThai && dto.TrangThai != TrangThaiHocSinh.ChuyenCoSo)
             throw new LoiNghiepVu("Học sinh đang ở trạng thái này rồi.", "trangThai");
 
-        decimal? tienCocTraLai = null;
+        decimal? tienCocChoQuyetToan = null;
         switch (dto.TrangThai)
         {
             case TrangThaiHocSinh.TamNghi:
-                // Tạm nghỉ vẫn giữ chỗ trong lớp.
+            case TrangThaiHocSinh.DinhChi:
+                // Tạm nghỉ, đình chỉ vì nợ học phí thì vẫn giữ chỗ trong lớp.
                 if (hocSinh.TrangThai == TrangThaiHocSinh.NghiHan)
                     throw new LoiNghiepVu("Học sinh đã nghỉ hẳn.", "trangThai");
                 break;
@@ -148,7 +149,8 @@ public class HocSinhService(AppDbContext db, NguoiDungHienTai nguoiDung)
             case TrangThaiHocSinh.NghiHan:
                 KetThucLop(hocSinh.DangKyHoc, dto.NgayApDung);
                 hocSinh.DangKyHoc.ForEach(x => x.TrangThai = TrangThaiDangKy.DaDung);
-                tienCocTraLai = TraCoc(hocSinh, dto.NgayApDung);
+                // Tiền cọc và học phí do kế toán quyết toán sau, ở đây chỉ báo số cọc đang giữ.
+                tienCocChoQuyetToan = hocSinh.DatCoc.FirstOrDefault(x => x.NgayTra == null)?.SoTien;
                 break;
 
             case TrangThaiHocSinh.ChuyenCoSo:
@@ -175,7 +177,7 @@ public class HocSinhService(AppDbContext db, NguoiDungHienTai nguoiDung)
 
         GhiLichSu(hocSinh, dto.TrangThai, dto.NgayApDung, dto.LyDo.Trim());
         await db.SaveChangesAsync();
-        return new KetQuaDoiTrangThaiDto(hocSinh.TrangThai, tienCocTraLai);
+        return new KetQuaDoiTrangThaiDto(hocSinh.TrangThai, tienCocChoQuyetToan);
     }
 
     /// <summary>Đổi trạng thái hiện tại và ghi thêm một dòng lịch sử.</summary>
@@ -223,19 +225,6 @@ public class HocSinhService(AppDbContext db, NguoiDungHienTai nguoiDung)
             throw new LoiNghiepVu($"Học sinh vào lớp ngày {xepLop.NgayBatDau:dd/MM/yyyy}, hãy chọn ngày từ hôm đó trở đi.", "ngay");
         else
             xepLop.NgayKetThuc = ngay;
-    }
-
-    /// <summary>
-    /// Trả lại tiền cọc khi nghỉ hẳn. Hiện trả đủ số đã cọc;
-    /// khi làm xong phân hệ học phí thì trừ thêm số học phí còn nợ ở đây.
-    /// </summary>
-    private static decimal? TraCoc(HocSinh hocSinh, DateOnly ngay)
-    {
-        var datCoc = hocSinh.DatCoc.FirstOrDefault(x => x.NgayTra == null);
-        if (datCoc == null) return null;
-        datCoc.NgayTra = ngay;
-        datCoc.SoTienTra = datCoc.SoTien;
-        return datCoc.SoTienTra;
     }
 
     private IQueryable<HocSinh> LocTheoQuyen(IQueryable<HocSinh> truyVan)

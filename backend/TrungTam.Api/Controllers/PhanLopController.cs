@@ -37,12 +37,15 @@ public class PhanLopController(PhanLopService service) : ControllerBase
     [HttpPost]
     public async Task<ActionResult<KetQuaXepLopDto>> XepLop(XepLopDto dto) => await service.XepLop(dto);
 
-    /// <summary>Xác nhận học đuổi đã đạt, đưa học sinh vào lớp chính.</summary>
-    [HttpPost("{xepLopId}/xac-nhan-dat")]
-    public async Task<ActionResult<KetQuaXepLopDto>> XacNhanDat(int xepLopId, NgayDto dto) =>
-        await service.XacNhanDat(xepLopId, dto.Ngay);
+    /// <summary>
+    /// Chuyển học sinh sang lớp khác cùng môn. Cũng dùng để đưa học sinh học đuổi đã đạt vào lớp chính,
+    /// khi đó chọn chính lớp đang học đuổi hoặc lớp khác nếu lớp này đã đủ.
+    /// </summary>
+    [HttpPost("{xepLopId}/chuyen-lop")]
+    public async Task<ActionResult<KetQuaXepLopDto>> ChuyenLop(int xepLopId, ChuyenLopDto dto) =>
+        await service.ChuyenLop(xepLopId, dto);
 
-    /// <summary>Cho học sinh rời lớp để xếp sang lớp khác.</summary>
+    /// <summary>Cho học sinh rời lớp mà chưa có lớp mới.</summary>
     [HttpPost("{xepLopId}/roi-lop")]
     public async Task<IActionResult> RoiLop(int xepLopId, NgayDto dto)
     {

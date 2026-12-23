@@ -24,9 +24,9 @@ Trong `TrungTam.Api`:
 ## Chức năng đã có
 
 - Đăng nhập, đổi mật khẩu; tạo, sửa, khóa tài khoản; một người có nhiều vai trò ở nhiều cơ sở.
-- Hồ sơ học sinh, phụ huynh, đặt cọc, đăng ký môn, đổi trạng thái, chuyển cơ sở.
-- Nhập điểm thi đầu vào, phân lớp, học đuổi và xác nhận đạt.
-- Mở, sửa, đóng lớp; lịch học; phân công giáo viên chính, dạy thay, quản sinh có kiểm tra trùng lịch.
+- Hồ sơ học sinh, phụ huynh, đặt cọc, đăng ký môn, đổi trạng thái (tạm nghỉ, đình chỉ, nghỉ hẳn), chuyển cơ sở.
+- Nhập điểm thi đầu vào, phân lớp, chuyển lớp; học đuổi do giáo viên hoặc quản sinh xác nhận đạt.
+- Mở, sửa, đóng lớp; lịch học có kiểm tra trùng phòng; phân công giáo viên chính, dạy thay, quản sinh có kiểm tra trùng lịch.
 
 ## Chạy trên máy cá nhân
 
@@ -65,6 +65,8 @@ Cần cài [.NET SDK 10](https://dotnet.microsoft.com/download) và PostgreSQL 1
 | `gv.toan1` | Giáo viên Toán cơ sở 1 |
 | `gvqs1` | Vừa là giáo viên vừa là quản sinh |
 | `ketoan1` | Kế toán cơ sở 1 |
+
+Khi lấy mã nguồn mới về mà có thêm migration, chạy `dotnet tool restore` rồi `dotnet ef database update` trong `backend/TrungTam.Api`. Dữ liệu cũ được giữ nguyên.
 
 ## Kiểm thử
 

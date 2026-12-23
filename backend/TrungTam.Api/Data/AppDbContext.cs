@@ -104,6 +104,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, NguoiDungHienT
             t.HasCheckConstraint("ck_lop_hoc_diem_qua_kscl", "diem_qua_kscl BETWEEN 0 AND 10");
             t.HasCheckConstraint("ck_lop_hoc_don_gia", "don_gia >= 0");
             t.HasCheckConstraint("ck_lop_hoc_co_don_gia", "hinh_thuc = 'HocDuoi' OR don_gia IS NOT NULL");
+            t.HasCheckConstraint("ck_lop_hoc_diem_dau_vao_tu", "diem_dau_vao_tu BETWEEN 0 AND 10");
+            t.HasCheckConstraint("ck_lop_hoc_diem_dau_vao_den", "diem_dau_vao_den BETWEEN 0 AND 10");
+            t.HasCheckConstraint("ck_lop_hoc_khoang_diem", "diem_dau_vao_den >= diem_dau_vao_tu");
+            t.HasCheckConstraint("ck_lop_hoc_phan_hoa", "hinh_thuc <> 'PhanHoa' OR si_so_toi_da <= 15");
         });
         model.Entity<LichHoc>().ToTable(t =>
         {

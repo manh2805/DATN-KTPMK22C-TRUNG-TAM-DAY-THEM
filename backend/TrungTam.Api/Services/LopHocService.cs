@@ -40,7 +40,7 @@ public class LopHocService(AppDbContext db, NguoiDungHienTai nguoiDung, PhanCong
             .Select(x => new LopHocChiTietDto(x.Id, x.MaLop, x.TenLop, x.Khoi, x.MonHocId, x.MonHoc.TenMon,
                 x.CoSoId, x.CoSo.TenCoSo, x.NamHoc, x.HinhThuc,
                 x.XepLop.Count(h => h.NgayKetThuc == null && h.Loai == LoaiXepLop.HocChinh), x.SiSoToiDa,
-                x.DiemChuan, x.DiemQuaKscl, x.DonGia, x.NgayKhaiGiang, x.TrangThai,
+                x.DiemDauVaoTu, x.DiemDauVaoDen, x.DiemChuan, x.DiemQuaKscl, x.DonGia, x.NgayKhaiGiang, x.TrangThai,
                 x.LichHoc.OrderBy(l => l.Thu).ThenBy(l => l.GioBatDau)
                     .Select(l => new LichHocDto(l.Thu, l.GioBatDau, l.GioKetThuc, l.Phong)).ToList(),
                 x.PhanCong.OrderBy(p => p.TuNgay).ThenBy(p => p.Id)
@@ -57,7 +57,8 @@ public class LopHocService(AppDbContext db, NguoiDungHienTai nguoiDung, PhanCong
             .Where(x => x.LopHocId == id && x.NgayKetThuc == null)
             .OrderBy(x => x.Loai).ThenBy(x => x.DangKyHoc.HocSinh.MaHs)
             .Select(x => new HocSinhTrongLopDto(x.Id, x.DangKyHoc.HocSinhId, x.DangKyHoc.HocSinh.MaHs,
-                x.DangKyHoc.HocSinh.HoTen, x.DangKyHoc.HocSinh.Truong, x.DangKyHoc.HocSinh.TrangThai, x.Loai, x.NgayBatDau))
+                x.DangKyHoc.HocSinh.HoTen, x.DangKyHoc.HocSinh.Truong, x.DangKyHoc.HocSinh.TrangThai, x.Loai, x.NgayBatDau,
+                x.NguoiXacNhanDatId != null))
             .ToListAsync();
     }
 
@@ -69,6 +70,7 @@ public class LopHocService(AppDbContext db, NguoiDungHienTai nguoiDung, PhanCong
         if (int.Parse(dto.NamHoc[5..]) != int.Parse(dto.NamHoc[..4]) + 1)
             throw new LoiNghiepVu("Năm học phải gồm hai năm liền nhau, ví dụ 2026-2027.", "namHoc");
 
+        await using var giaoDich = await db.Database.BeginTransactionAsync();
         var lop = new LopHoc
         {
             CoSoId = dto.CoSoId,
@@ -82,6 +84,7 @@ public class LopHocService(AppDbContext db, NguoiDungHienTai nguoiDung, PhanCong
         await GanThongTin(lop, dto);
         db.LopHoc.Add(lop);
         await db.SaveChangesAsync();
+        await giaoDich.CommitAsync();
         return lop.Id;
     }
 
@@ -159,6 +162,9 @@ public class LopHocService(AppDbContext db, NguoiDungHienTai nguoiDung, PhanCong
         if (lop.HinhThuc == HinhThucLop.PhanHoa && dto.SiSoToiDa > QuyDinh.SiSoToiDaPhanHoa)
             throw new LoiNghiepVu($"Lớp phân hóa có tối đa {QuyDinh.SiSoToiDaPhanHoa} học sinh.", "siSoToiDa");
 
+        if (dto.DiemDauVaoDen < dto.DiemDauVaoTu)
+            throw new LoiNghiepVu("Điểm đầu vào cao nhất phải lớn hơn hoặc bằng điểm thấp nhất.", "diemDauVaoDen");
+
         var maLop = QuyDinh.TaoMaLop(lop.CoSo.MaCoSo, dto.TenLop, lop.MonHoc.MaMon, lop.NamHoc);
         if (maLop.Length > 30)
             throw new LoiNghiepVu("Tên lớp quá dài.", "tenLop");
@@ -168,11 +174,34 @@ public class LopHocService(AppDbContext db, NguoiDungHienTai nguoiDung, PhanCong
         lop.MaLop = maLop;
         lop.TenLop = dto.TenLop.Trim();
         lop.SiSoToiDa = dto.SiSoToiDa;
+        lop.DiemDauVaoTu = dto.DiemDauVaoTu;
+        lop.DiemDauVaoDen = dto.DiemDauVaoDen;
         lop.DiemChuan = dto.DiemChuan;
         lop.DiemQuaKscl = dto.DiemQuaKscl;
         lop.NgayKhaiGiang = dto.NgayKhaiGiang;
         lop.DonGia = await TinhDonGia(lop.HinhThuc, dto.DonGia);
         GanLichHoc(lop, dto.LichHoc);
+        await KiemTraTrungPhong(lop);
+    }
+
+    /// <summary>Báo lỗi nếu phòng đã có lớp khác của cơ sở học cùng giờ. Buổi chưa có phòng thì bỏ qua.</summary>
+    private async Task KiemTraTrungPhong(LopHoc lop)
+    {
+        // Khóa dòng cơ sở để hai lớp được lưu cùng lúc không giữ trùng một phòng.
+        await db.CoSo.FromSql($"SELECT * FROM co_so WHERE id = {lop.CoSoId} FOR UPDATE").AsNoTracking().SingleAsync();
+
+        var buoiKhac = await db.LichHoc.AsNoTracking().Include(x => x.LopHoc)
+            .Where(x => x.LopHoc.CoSoId == lop.CoSoId && x.LopHocId != lop.Id
+                && x.LopHoc.TrangThai == TrangThaiLop.DangMo && x.Phong != null)
+            .ToListAsync();
+        foreach (var buoi in lop.LichHoc.Where(x => x.Phong != null))
+        {
+            var trung = buoiKhac.FirstOrDefault(x => x.Phong!.Equals(buoi.Phong, StringComparison.OrdinalIgnoreCase)
+                && QuyDinh.TrungLich(buoi, lop.NgayKhaiGiang, null, x, x.LopHoc.NgayKhaiGiang, null));
+            if (trung != null)
+                throw LoiNghiepVu.XungDot($"Phòng {trung.Phong} đã có lớp {trung.LopHoc.MaLop} vào {QuyDinh.TenThu(trung.Thu)}, " +
+                    $"{trung.GioBatDau:HH:mm}-{trung.GioKetThuc:HH:mm}. Hãy chọn giờ hoặc phòng khác.", "lichHoc");
+        }
     }
 
     private async Task<decimal?> TinhDonGia(HinhThucLop hinhThuc, decimal? donGiaNhap)

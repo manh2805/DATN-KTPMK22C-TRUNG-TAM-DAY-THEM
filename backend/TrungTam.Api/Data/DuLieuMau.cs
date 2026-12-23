@@ -110,6 +110,8 @@ public static class DuLieuMau
                 NamHoc = namHoc,
                 HinhThuc = hinhThuc,
                 SiSoToiDa = 30,
+                DiemDauVaoTu = tenLop.EndsWith("A1") ? 6 : null,
+                DiemDauVaoDen = tenLop.EndsWith("A2") ? 5.75m : null,
                 DiemChuan = tenLop.EndsWith('1') ? 8 : 7,
                 DiemQuaKscl = 6,
                 DonGia = hinhThuc == HinhThucLop.TangCuong ? 0 : 50_000,
@@ -213,6 +215,7 @@ public static class DuLieuMau
             if (loai == LoaiXepLop.HocChinh && lop.XepLop.Count(x => x.Loai == loai) >= lop.SiSoToiDa) continue;
 
             var xepLop = new XepLop { LopHoc = lop, DangKyHoc = dangKy, Loai = loai, NgayBatDau = ngayVaoLop };
+            if (laHocDuoi && thuTu % 3 == 0) xepLop.NguoiXacNhanDat = lop.PhanCong[0].NhanSu; // đã đạt, chờ xếp vào lớp
             lop.XepLop.Add(xepLop);
             if (loai == LoaiXepLop.HocChinh && hocSinh.TrangThai == TrangThaiHocSinh.ChoXepLop)
                 GhiLichSu(hocSinh, TrangThaiHocSinh.DangHoc, ngayVaoLop, $"Vào lớp {lop.TenLop}", quanLy);
