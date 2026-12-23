@@ -14,8 +14,8 @@ public class TaiKhoanController(TaiKhoanService service) : ControllerBase
 {
     [HttpGet]
     public async Task<ActionResult<TrangKetQua<TaiKhoanDto>>> LayDanhSach(
-        string? tuKhoa, int? coSoId, [FromQuery] PhanTrang trang) =>
-        await service.LayDanhSach(tuKhoa, coSoId, trang.Trang, trang.SoDong);
+        string? tuKhoa, int? coSoId, [FromQuery] PhanTrang phanTrang) =>
+        await service.LayDanhSach(tuKhoa, coSoId, phanTrang.Trang, phanTrang.SoDong);
 
     [HttpGet("{id}")]
     public async Task<ActionResult<TaiKhoanDto>> LayChiTiet(int id) => await service.LayChiTiet(id);

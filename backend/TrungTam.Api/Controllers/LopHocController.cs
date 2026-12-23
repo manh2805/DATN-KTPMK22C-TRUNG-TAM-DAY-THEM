@@ -18,8 +18,8 @@ public class LopHocController(LopHocService service, PhanCongService phanCongSer
 {
     [HttpGet]
     public async Task<ActionResult<TrangKetQua<LopHocDongDto>>> LayDanhSach(string? tuKhoa, int? coSoId, short? khoi,
-        int? monHocId, TrangThaiLop? trangThai, [FromQuery] PhanTrang trang) =>
-        await service.LayDanhSach(tuKhoa, coSoId, khoi, monHocId, trangThai, trang.Trang, trang.SoDong);
+        int? monHocId, TrangThaiLop? trangThai, [FromQuery] PhanTrang phanTrang) =>
+        await service.LayDanhSach(tuKhoa, coSoId, khoi, monHocId, trangThai, phanTrang.Trang, phanTrang.SoDong);
 
     [HttpGet("{id}")]
     public async Task<ActionResult<LopHocChiTietDto>> LayChiTiet(int id) => await service.LayChiTiet(id);

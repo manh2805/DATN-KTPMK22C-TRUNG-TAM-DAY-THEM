@@ -16,8 +16,8 @@ public class HocSinhController(HocSinhService service) : ControllerBase
     /// <summary>Tìm theo mã, họ tên học sinh hoặc số điện thoại phụ huynh.</summary>
     [HttpGet]
     public async Task<ActionResult<TrangKetQua<HocSinhDongDto>>> LayDanhSach(
-        string? tuKhoa, int? coSoId, short? khoi, TrangThaiHocSinh? trangThai, [FromQuery] PhanTrang trang) =>
-        await service.LayDanhSach(tuKhoa, coSoId, khoi, trangThai, trang.Trang, trang.SoDong);
+        string? tuKhoa, int? coSoId, short? khoi, TrangThaiHocSinh? trangThai, [FromQuery] PhanTrang phanTrang) =>
+        await service.LayDanhSach(tuKhoa, coSoId, khoi, trangThai, phanTrang.Trang, phanTrang.SoDong);
 
     [HttpGet("{id}")]
     public async Task<ActionResult<HocSinhChiTietDto>> LayChiTiet(int id) => await service.LayChiTiet(id);

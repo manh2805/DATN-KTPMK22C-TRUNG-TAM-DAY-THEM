@@ -2,7 +2,10 @@ using System.ComponentModel.DataAnnotations;
 
 namespace TrungTam.Api.Common;
 
-/// <summary>Số trang và số dòng mỗi trang, nhận từ query string.</summary>
+/// <summary>
+/// Số trang và số dòng mỗi trang, nhận từ query string.
+/// Ở controller không đặt tên tham số là "trang": trùng tên với Trang thì ASP.NET bỏ qua cả hai giá trị.
+/// </summary>
 public class PhanTrang
 {
     [Range(1, 100_000, ErrorMessage = "Số trang phải từ 1.")]
