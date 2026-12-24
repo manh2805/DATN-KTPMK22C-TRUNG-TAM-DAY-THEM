@@ -152,7 +152,7 @@ public class BaoCaoTests(MayChuThu may)
         var mon = Assert.Single(em.Mon);
         Assert.Equal((2, 8.5m, (short?)1), (mon.Buoi.Count, mon.TongKet!.DiemTrungBinh, mon.TongKet.XepHang));
 
-        var canChuY = await gv.Doc<List<HocSinhCanChuYDto>>($"/api/bao-cao/can-chu-y?{Thang(DauThangTruoc)}");
+        var canChuY = await gv.Doc<List<KetQuaThangDto>>($"/api/bao-cao/can-chu-y?{Thang(DauThangTruoc)}");
         Assert.Contains("Điểm trung bình 4", canChuY.Single(x => x.HocSinhId == hs[1]).LyDo);
         Assert.DoesNotContain(canChuY, x => x.HocSinhId == hs[0]);
     }

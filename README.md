@@ -7,8 +7,10 @@
 | Thư mục | Nội dung |
 | --- | --- |
 | `backend/TrungTam.Api` | Máy chủ ASP.NET Core Web API (.NET 10), Entity Framework Core |
+| `backend/TrungTam.TacVu` | Dịch vụ tác vụ định kỳ bằng Hangfire: rà soát hằng ngày, viết nhận xét đầu tháng |
 | `backend/TrungTam.Tests` | Kiểm thử tự động bằng xUnit |
-| `docker-compose.yml` | Chạy PostgreSQL 16 trên máy cá nhân |
+| `tro-ly-ai` | Dịch vụ trợ lý AI bằng Python FastAPI, có bộ câu hỏi đánh giá trong `danh_gia` |
+| `docker-compose.yml` | Chạy PostgreSQL 16 hoặc toàn bộ hệ thống bằng Docker |
 
 Trong `TrungTam.Api`:
 
@@ -33,12 +35,13 @@ Trong `TrungTam.Api`:
 - Học phí: duyệt khuyến học, miễn giảm theo môn; phiếu tháng, phiếu học đuổi; thu tiền, tự bỏ khuyến học khi quá hạn; công nợ, quyết toán khi nghỉ hẳn.
 - Rà soát dữ liệu nhập thiếu, tạo cảnh báo cho người phụ trách và tự đóng khi đã nhập đủ.
 - Báo cáo học tập theo trung tâm, cơ sở, lớp, học sinh; danh sách học sinh cần chú ý.
+- Trợ lý AI: hỏi đáp về tình hình học tập trên dữ liệu người hỏi được xem, viết nhận xét tháng cho từng lớp. Họ tên học sinh được đổi thành mã trước khi gửi cho mô hình.
 
 ## Chạy trên máy cá nhân
 
 Cần cài [.NET SDK 10](https://dotnet.microsoft.com/download) và PostgreSQL 16 (hoặc Docker).
 
-1. Chạy PostgreSQL. Nếu dùng Docker: chép `.env.example` thành `.env`, đặt `DB_PASSWORD`, rồi chạy `docker compose up -d`. Nếu cài PostgreSQL trực tiếp thì dùng tài khoản đã tạo khi cài.
+1. Chạy PostgreSQL. Nếu dùng Docker: chép `.env.example` thành `.env`, đặt `DB_PASSWORD`, rồi chạy `docker compose up -d db`. Nếu cài PostgreSQL trực tiếp thì dùng tài khoản đã tạo khi cài.
 
 2. Đặt cấu hình riêng. Các giá trị này lưu ngoài thư mục mã nguồn nên không bị đưa lên GitHub.
 
@@ -79,12 +82,63 @@ Cần cài [.NET SDK 10](https://dotnet.microsoft.com/download) và PostgreSQL 1
 
 Khi lấy mã nguồn mới về mà có thêm migration, chạy `dotnet tool restore` rồi `dotnet ef database update` trong `backend/TrungTam.Api`. Dữ liệu cũ được giữ nguyên.
 
+### Trợ lý AI
+
+Cần Python 3.13 và một khóa của nhà cung cấp mô hình ngôn ngữ có API dạng Chat Completions.
+
+1. Chép `tro-ly-ai/.env.example` thành `tro-ly-ai/.env` rồi điền. `KHOA_DICH_VU` phải giống `KhoaDichVu` của Web API.
+
+2. Cài thư viện và chạy. Trên Windows thay `source .venv/bin/activate` bằng `.venv\Scripts\activate`.
+
+   ```
+   cd tro-ly-ai
+   python -m venv .venv
+   source .venv/bin/activate
+   pip install -r requirements-dev.txt
+   uvicorn app.main:app --port 8000 --env-file .env
+   ```
+
+### Tác vụ định kỳ
+
+```
+cd backend/TrungTam.TacVu
+dotnet user-secrets set "KhoaDichVu" "GIỐNG_KHÓA_CỦA_WEB_API"
+dotnet run
+```
+
+Mở http://localhost:5070/hangfire để xem lịch và chạy thử từng việc. Rà soát chạy 6 giờ sáng mỗi ngày. Nhận xét tháng trước chạy từ ngày 3 đến ngày 10, lớp nào đã có nhận xét thì bỏ qua. Đổi giờ trong `appsettings.json`.
+
+## Chạy toàn bộ bằng Docker
+
+Chép `.env.example` thành `.env`, điền đủ các dòng rồi chạy:
+
+```
+docker compose up -d --build
+docker compose run --rm api --du-lieu-mau
+```
+
+Lệnh thứ hai tạo dữ liệu mẫu, chỉ chạy một lần khi CSDL còn trống. Web API ở cổng 5059, trợ lý AI ở cổng 8000, chỉ mở cho chính máy đang chạy.
+
 ## Kiểm thử
 
 ```
 cd backend
 dotnet test
 ```
+
+```
+cd tro-ly-ai
+python -m pytest
+```
+
+Đánh giá trợ lý AI bằng bộ câu hỏi thử, cần chạy sẵn Web API có dữ liệu mẫu và trợ lý AI:
+
+```
+cd tro-ly-ai
+MAT_KHAU_THU=MẬT_KHẨU_TÀI_KHOẢN_DÙNG_THỬ python danh_gia/chay.py
+```
+
+Kết quả ghi vào `tro-ly-ai/danh_gia/ket_qua.md`.
 
 Kiểm thử chạy trên CSDL riêng tên `trung_tam_test`, tự tạo lại mỗi lần chạy, nên tài khoản PostgreSQL cần quyền tạo CSDL.
 

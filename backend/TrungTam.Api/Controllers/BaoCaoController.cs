@@ -31,9 +31,14 @@ public class BaoCaoController(BaoCaoService service) : ControllerBase
     public async Task<ActionResult<BaoCaoHocSinhDto>> LayHocSinh(int hocSinhId, [FromQuery] ThangDto loc) =>
         await service.LayHocSinh(hocSinhId, loc.Thang, loc.Nam);
 
+    /// <summary>Kết quả tháng của mọi học sinh được xem, mỗi em mỗi lớp một dòng.</summary>
+    [HttpGet("ket-qua-thang")]
+    public async Task<ActionResult<List<KetQuaThangDto>>> LayKetQuaThang(int? coSoId, [FromQuery] ThangDto loc) =>
+        await service.LayKetQuaThang(coSoId, loc.Thang, loc.Nam);
+
     /// <summary>Học sinh cần chú ý trong tháng và lý do.</summary>
     [HttpGet("can-chu-y")]
-    public async Task<ActionResult<List<HocSinhCanChuYDto>>> LayCanChuY(int? coSoId, [FromQuery] ThangDto loc) =>
+    public async Task<ActionResult<List<KetQuaThangDto>>> LayCanChuY(int? coSoId, [FromQuery] ThangDto loc) =>
         await service.LayCanChuY(coSoId, loc.Thang, loc.Nam);
 
     /// <summary>Mã, họ tên, lớp của các em được xem.</summary>

@@ -42,9 +42,12 @@ public record HocTapMonDto(int LopHocId, string TenLop, string TenMon, ChiTietSo
 public record BaoCaoHocSinhDto(int HocSinhId, string MaHs, string HoTen, short Khoi, string TenCoSo, TrangThaiHocSinh TrangThai,
     short Thang, short Nam, List<HocTapMonDto> Mon);
 
-/// <summary>LyDo ghi vì sao em được đưa vào danh sách, ví dụ điểm trung bình dưới 5, nghỉ 3 buổi.</summary>
-public record HocSinhCanChuYDto(int HocSinhId, string MaHs, string HoTen, int LopHocId, string TenLop, string TenMon,
-    decimal? DiemTrungBinh, int SoBuoiNghi, int SoLoiDacBiet, List<string> LyDo);
+/// <summary>
+/// Kết quả một tháng của một học sinh ở một lớp. LyDo ghi vì sao em cần chú ý, ví dụ điểm trung bình dưới 5, nghỉ 3 buổi;
+/// để trống là em học bình thường.
+/// </summary>
+public record KetQuaThangDto(int HocSinhId, string MaHs, string HoTen, int CoSoId, int LopHocId, string TenLop, string TenMon,
+    decimal? DiemTrungBinh, int SoBuoi, int SoBuoiNghi, int SoLoi, int SoLoiDacBiet, List<string> LyDo);
 
 public record ViecCanXemDto(DateTime ThoiGian, string NoiDung, int? HocSinhId, int? LopHocId);
 
@@ -91,8 +94,8 @@ public class NhanXetAiNhapDto : ThangDto
 public record LopCanNhanXetDto(int LopHocId, string TenLop, string TenMon);
 
 /// <summary>Số liệu một học sinh gửi cho dịch vụ AI, chỉ có mã, không có họ tên và số điện thoại.</summary>
-public record SoLieuHocSinhDto(string MaHs, decimal? DiemTrungBinh, int SoBuoiNghi, int SoLoi, int SoLoiDacBiet, short? XepHang,
-    bool DiemThapLienTuc);
+public record SoLieuHocSinhDto(string MaHs, decimal? DiemTrungBinh, decimal? DiemThangTruoc, int SoBuoi, int SoBuoiNghi, int SoLoi,
+    int SoLoiDacBiet, List<string> LyDoCanChuY);
 
 public record SoLieuLopDto(int LopHocId, string TenLop, string TenMon, short Khoi, decimal DiemChuan, short Thang, short Nam,
     int SoBuoi, List<SoLieuHocSinhDto> HocSinh);

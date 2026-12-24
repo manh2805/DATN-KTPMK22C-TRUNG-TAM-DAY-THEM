@@ -1,4 +1,5 @@
-# Chạy PostgreSQL trên máy cá nhân: docker compose up -d
+# Chỉ chạy PostgreSQL để viết code:  docker compose up -d db
+# Chạy toàn bộ hệ thống:            docker compose up -d --build
 services:
   db:
     image: postgres:16
@@ -10,6 +11,69 @@ services:
       - "127.0.0.1:5432:5432"
     volumes:
       - du_lieu_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U trungtam -d trung_tam"]
+      interval: 5s
+      retries: 20
+    restart: unless-stopped
+
+  # Chạy một lần rồi thoát: tạo bảng hoặc cập nhật bảng theo migration mới
+  tao-bang:
+    image: trung-tam-api
+    build: &build-api
+      context: backend
+      args:
+        DU_AN: TrungTam.Api
+    command: ["--tao-bang"]
+    environment: &moi-truong-api
+      ConnectionStrings__TrungTam: Host=db;Database=trung_tam;Username=trungtam;Password=${DB_PASSWORD};GSS Encryption Mode=Disable
+      Jwt__Khoa: ${JWT_KHOA}
+      KhoaDichVu: ${KHOA_DICH_VU}
+      DuLieuMau__MatKhau: ${MAT_KHAU_DU_LIEU_MAU:-}
+      DiaChiWeb__0: ${DIA_CHI_WEB:-http://localhost:5173}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    image: trung-tam-api
+    build: *build-api
+    environment: *moi-truong-api
+    ports:
+      - "127.0.0.1:5059:8080"
+    depends_on:
+      tao-bang:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  tro-ly-ai:
+    build: tro-ly-ai
+    environment:
+      DIA_CHI_API: http://api:8080
+      KHOA_DICH_VU: ${KHOA_DICH_VU}
+      AI_DIA_CHI: ${AI_DIA_CHI:-}
+      AI_MO_HINH: ${AI_MO_HINH:-}
+      AI_KHOA: ${AI_KHOA:-}
+      DIA_CHI_WEB: ${DIA_CHI_WEB:-http://localhost:5173}
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      - api
+    restart: unless-stopped
+
+  tac-vu:
+    build:
+      context: backend
+      args:
+        DU_AN: TrungTam.TacVu
+    environment:
+      KhoaDichVu: ${KHOA_DICH_VU}
+      DiaChiApi: http://api:8080
+      DiaChiTroLyAi: http://tro-ly-ai:8000
+    depends_on:
+      - api
+      - tro-ly-ai
+    restart: unless-stopped
 
 volumes:
   du_lieu_db:

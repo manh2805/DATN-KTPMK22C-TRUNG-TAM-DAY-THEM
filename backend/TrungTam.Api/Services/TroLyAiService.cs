@@ -7,7 +7,7 @@ using TrungTam.Api.Entities;
 namespace TrungTam.Api.Services;
 
 /// <summary>UC14: lưu câu hỏi, câu trả lời; cấp số liệu không có họ tên để dịch vụ AI viết nhận xét tháng.</summary>
-public class TroLyAiService(AppDbContext db, NguoiDungHienTai nguoiDung, SoHocTapService soHocTapService)
+public class TroLyAiService(AppDbContext db, NguoiDungHienTai nguoiDung, BaoCaoService baoCaoService)
 {
     /// <summary>Mỗi người chỉ xem lại câu hỏi của chính mình.</summary>
     public async Task<TrangKetQua<HoiDapAiDto>> LayLichSu(int trang, int soDong)
@@ -51,8 +51,12 @@ public class TroLyAiService(AppDbContext db, NguoiDungHienTai nguoiDung, SoHocTa
         var dau = NgayGio.DauThang(nam, thang);
         var cuoi = NgayGio.CuoiThang(nam, thang);
         var soBuoi = await db.BuoiHoc.CountAsync(x => x.LopHocId == lopHocId && x.Ngay >= dau && x.Ngay <= cuoi && x.TrangThai == TrangThaiBuoi.DaHoc);
-        var hocSinh = (await soHocTapService.TinhSoLieu(lopHocId, nam, thang)).Select(x => new SoLieuHocSinhDto(x.HocSinh.MaHs,
-            x.DiemTrungBinh, x.SoBuoiNghi, x.SoLoi, x.SoLoiDacBiet, x.XepHang, x.GoiYYeu)).ToList();
+        var motLop = db.LopHoc.AsNoTracking().Where(x => x.Id == lopHocId);
+        var truoc = dau.AddMonths(-1);
+        var diemThangTruoc = (await baoCaoService.TinhKetQuaThang(motLop, (short)truoc.Month, (short)truoc.Year))
+            .ToDictionary(x => x.HocSinhId, x => x.DiemTrungBinh);
+        var hocSinh = (await baoCaoService.TinhKetQuaThang(motLop, thang, nam)).Select(x => new SoLieuHocSinhDto(x.MaHs, x.DiemTrungBinh,
+            diemThangTruoc.GetValueOrDefault(x.HocSinhId), x.SoBuoi, x.SoBuoiNghi, x.SoLoi, x.SoLoiDacBiet, x.LyDo)).ToList();
         return new SoLieuLopDto(lop.Id, lop.TenLop, lop.MonHoc.TenMon, lop.Khoi, lop.DiemChuan, thang, nam, soBuoi, hocSinh);
     }
 

@@ -129,32 +129,42 @@ public class BaoCaoService(AppDbContext db, NguoiDungHienTai nguoiDung, QuyenLop
         return new BaoCaoHocSinhDto(hocSinh.Id, hocSinh.MaHs, hocSinh.HoTen, hocSinh.Khoi, hocSinh.CoSo.TenCoSo, hocSinh.TrangThai, thang, nam, cacMon);
     }
 
-    /// <summary>Các em cần quan tâm trong tháng, mỗi em kèm lý do.</summary>
-    public async Task<List<HocSinhCanChuYDto>> LayCanChuY(int? coSoId, short thang, short nam)
-    {
-        var lop = quyenLop.LocLopDuocXem(db.LopHoc.AsNoTracking(), MaVaiTro.QuanLyCoSo).Where(x => coSoId == null || x.CoSoId == coSoId);
-        var nhom = (await LayLuot(lop.Select(x => x.Id), thang, nam)).GroupBy(x => (x.LopHocId, x.HocSinhId))
-            .Select(x =>
-            {
-                var trungBinh = TinhDiem.TrungBinh(x.Select(l => l.Diem));
-                var soNghi = x.Count(l => l.TrangThai == TrangThaiDiemDanh.Nghi);
-                var buoiLoiDacBiet = x.Count(l => l.SoLoiDacBiet > 0);
-                var lyDo = new List<string>();
-                if (trungBinh < DiemYeu) lyDo.Add($"Điểm trung bình {trungBinh:0.##}");
-                if (TinhDiem.CanTangCuong(x.Select(l => l.Diem))) lyDo.Add("Nhiều bài điểm thấp liên tục");
-                if (soNghi >= 3) lyDo.Add($"Nghỉ {soNghi} buổi");
-                if (buoiLoiDacBiet >= 2) lyDo.Add($"{buoiLoiDacBiet} buổi có lỗi đặc biệt");
-                return new { x.Key.LopHocId, x.Key.HocSinhId, trungBinh, soNghi, SoLoiDacBiet = x.Sum(l => l.SoLoiDacBiet), lyDo };
-            }).Where(x => x.lyDo.Count > 0).ToList();
+    /// <summary>Kết quả tháng của các em được xem, mỗi em mỗi lớp một dòng. Em cần chú ý xếp trước.</summary>
+    public Task<List<KetQuaThangDto>> LayKetQuaThang(int? coSoId, short thang, short nam) =>
+        TinhKetQuaThang(quyenLop.LocLopDuocXem(db.LopHoc.AsNoTracking(), MaVaiTro.QuanLyCoSo).Where(x => coSoId == null || x.CoSoId == coSoId), thang, nam);
 
-        var hocSinhIds = nhom.Select(x => x.HocSinhId).Distinct().ToList();
+    /// <summary>Các em cần quan tâm trong tháng, mỗi em kèm lý do.</summary>
+    public async Task<List<KetQuaThangDto>> LayCanChuY(int? coSoId, short thang, short nam) =>
+        (await LayKetQuaThang(coSoId, thang, nam)).Where(x => x.LyDo.Count > 0).ToList();
+
+    /// <summary>Tính kết quả tháng cho các lớp đã chọn, không kiểm tra quyền.</summary>
+    public async Task<List<KetQuaThangDto>> TinhKetQuaThang(IQueryable<LopHoc> lop, short thang, short nam)
+    {
+        var luot = await LayLuot(lop.Select(x => x.Id), thang, nam);
+        var hocSinhIds = luot.Select(x => x.HocSinhId).Distinct().ToList();
         var hocSinh = await db.HocSinh.AsNoTracking().Where(x => hocSinhIds.Contains(x.Id) && x.TrangThai != TrangThaiHocSinh.NghiHan)
-            .ToDictionaryAsync(x => x.Id);
-        var tenLop = await lop.Select(x => new { x.Id, x.TenLop, x.MonHoc.TenMon }).ToDictionaryAsync(x => x.Id);
-        return nhom.Where(x => hocSinh.ContainsKey(x.HocSinhId))
-            .OrderByDescending(x => x.lyDo.Count).ThenBy(x => x.trungBinh)
-            .Select(x => new HocSinhCanChuYDto(x.HocSinhId, hocSinh[x.HocSinhId].MaHs, hocSinh[x.HocSinhId].HoTen, x.LopHocId,
-                tenLop[x.LopHocId].TenLop, tenLop[x.LopHocId].TenMon, x.trungBinh, x.soNghi, x.SoLoiDacBiet, x.lyDo)).ToList();
+            .Select(x => new { x.Id, x.MaHs, x.HoTen }).ToDictionaryAsync(x => x.Id);
+        var cacLop = await lop.Select(x => new { x.Id, x.CoSoId, x.TenLop, x.MonHoc.TenMon }).ToDictionaryAsync(x => x.Id);
+
+        var ketQua = new List<KetQuaThangDto>();
+        foreach (var nhom in luot.Where(x => hocSinh.ContainsKey(x.HocSinhId)).GroupBy(x => (x.LopHocId, x.HocSinhId)))
+        {
+            var diem = nhom.Select(x => x.Diem).ToList();
+            var trungBinh = TinhDiem.TrungBinh(diem);
+            var soNghi = nhom.Count(x => x.TrangThai == TrangThaiDiemDanh.Nghi);
+            var buoiLoiDacBiet = nhom.Count(x => x.SoLoiDacBiet > 0);
+            var lyDo = new List<string>();
+            if (trungBinh < DiemYeu) lyDo.Add($"Điểm trung bình {trungBinh:0.##}");
+            if (TinhDiem.CanTangCuong(diem)) lyDo.Add("Nhiều bài điểm thấp liên tục");
+            if (soNghi >= 3) lyDo.Add($"Nghỉ {soNghi} buổi");
+            if (buoiLoiDacBiet >= 2) lyDo.Add($"{buoiLoiDacBiet} buổi có lỗi đặc biệt");
+
+            var hs = hocSinh[nhom.Key.HocSinhId];
+            var cuaLop = cacLop[nhom.Key.LopHocId];
+            ketQua.Add(new KetQuaThangDto(hs.Id, hs.MaHs, hs.HoTen, cuaLop.CoSoId, cuaLop.Id, cuaLop.TenLop, cuaLop.TenMon, trungBinh,
+                nhom.Count(), soNghi, nhom.Sum(x => x.SoLoi), nhom.Sum(x => x.SoLoiDacBiet), lyDo));
+        }
+        return ketQua.OrderByDescending(x => x.LyDo.Count).ThenBy(x => x.DiemTrungBinh).ThenBy(x => x.MaHs).ToList();
     }
 
     /// <summary>Mã, họ tên và lớp của các em được xem. Trợ lý AI dùng để đổi họ tên thành mã và ngược lại.</summary>

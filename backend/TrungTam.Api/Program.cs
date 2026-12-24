@@ -77,6 +77,14 @@ builder.Services.AddSwaggerGen(options =>
 
 var app = builder.Build();
 
+// Chạy "dotnet run -- --tao-bang" để tạo bảng hoặc cập nhật bảng theo migration mới rồi thoát.
+if (args.Contains("--tao-bang"))
+{
+    using var phamVi = app.Services.CreateScope();
+    await phamVi.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
+    return;
+}
+
 // Chạy "dotnet run -- --du-lieu-mau" để tạo bảng và dữ liệu giả rồi thoát.
 if (args.Contains("--du-lieu-mau"))
 {
