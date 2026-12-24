@@ -32,14 +32,15 @@ KHAI_BAO = [
     _khai_bao("tim_hoc_sinh", "Danh sách học sinh trong tháng theo điều kiện, mỗi em mỗi môn một dòng: điểm trung bình, số buổi học, "
               "số buổi nghỉ, số lỗi, số lỗi đặc biệt, lý do cần chú ý. Dùng cho câu hỏi ai, bao nhiêu em, em nào nhiều nhất.",
               {**THANG_NAM, **CO_SO, **LOP_MON,
-               "nghi_tu": {"type": "integer", "description": "Nghỉ ít nhất bấy nhiêu buổi. Nghỉ quá 3 buổi thì ghi 4"},
+               "nghi_tu": {"type": "integer", "description": "Số buổi nghỉ ít nhất. \"Từ 2 buổi trở lên\" thì ghi 2, \"quá 2 buổi\" thì ghi 3"},
                "diem_duoi": {"type": "number", "description": "Điểm trung bình nhỏ hơn mức này"},
                "diem_tu": {"type": "number", "description": "Điểm trung bình từ mức này trở lên"},
                "loi_dac_biet_tu": {"type": "integer", "description": "Có ít nhất bấy nhiêu lỗi đặc biệt"},
                "can_chu_y": {"type": "boolean", "description": "true là chỉ lấy các em cần chú ý"},
                "sap_xep": {"type": "string", "enum": ["diem_thap", "diem_cao", "nghi_nhieu", "loi_nhieu"]},
                "so_dong": {"type": "integer", "description": "Số dòng cần lấy, mặc định 30"}}, ["thang", "nam"]),
-    _khai_bao("xem_hoc_sinh", "Kết quả tháng của một học sinh ở từng môn: từng buổi học, điểm, lỗi, xếp hạng, điểm khảo sát chất lượng.",
+    _khai_bao("xem_hoc_sinh", "Kết quả tháng của một học sinh ở mọi môn em học: điểm trung bình, từng buổi học, lỗi, xếp hạng, "
+              "điểm khảo sát chất lượng. Dùng cả khi so sánh các môn của một em.",
               {"ma_hs": {"type": "string", "description": "Mã học sinh, ví dụ HS00012"}, **THANG_NAM}, ["ma_hs", "thang", "nam"]),
     _khai_bao("xem_khao_sat", "Kết quả khảo sát chất lượng (KSCL) theo chương của một lớp một môn: số em đạt, chưa đạt.",
               {**LOP_MON, **CO_SO}, ["lop", "mon"]),

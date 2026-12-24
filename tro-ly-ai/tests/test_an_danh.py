@@ -24,6 +24,10 @@ def test_bo_dau_giu_nguyen_do_dai():
     ("bạn Đức Anh học ổn không", "bạn HS00005 học ổn không"),
     ("Lớp 9A1 môn Tiếng Anh có mấy em Toán yếu?", "Lớp 9A1 môn Tiếng Anh có mấy em Toán yếu?"),
     ("Có bao nhiêu học sinh Cơ sở 1 nghỉ?", "Có bao nhiêu học sinh Cơ sở 1 nghỉ?"),
+    ("em Tú Toán mấy điểm", "em HS00006 Toán mấy điểm"),
+    ("em thanh chi lớp 9A1 thế nào", "em HS00003 lớp 9A1 thế nào"),
+    ("Lớp 9A1 có em điểm dưới 5 không, em đi học đủ không?", "Lớp 9A1 có em điểm dưới 5 không, em đi học đủ không?"),
+    ("Thời tiết Hà Nội và môn Vật Lý, Lý Hóa thế nào?", "Thời tiết Hà Nội và môn Vật Lý, Lý Hóa thế nào?"),
     ("Phụ huynh 0912 345 678 hỏi về em Quang Hà", "Phụ huynh [số điện thoại] hỏi về em HS00001"),
 ])
 def test_doi_ten_thanh_ma(cau, mong_doi):
@@ -34,6 +38,9 @@ def test_doi_ten_thanh_ma(cau, mong_doi):
     ("Trần Thanh Chi học thế nào?", "Có 2 học sinh tên Trần Thanh Chi"),
     ("em Phạm Thu Nga học thế nào?", "Không tìm thấy học sinh tên Phạm Thu Nga"),
     ("Phạm Thu Nga học thế nào?", "Không tìm thấy học sinh tên Phạm Thu Nga"),
+    ("Cho Phạm Thu Nga nghỉ có được không?", "Không tìm thấy học sinh tên Phạm Thu Nga"),
+    ("NGUYỄN VĂN BÌNH học thế nào", "Không tìm thấy học sinh tên NGUYỄN VĂN BÌNH"),
+    ("em Chi Lan nghỉ mấy buổi", "Không tìm thấy học sinh tên Chi Lan"),
     ("em Bình nghỉ mấy buổi", "Không tìm thấy học sinh tên Bình"),
     ("HS99999 nghỉ mấy buổi", "Không tìm thấy học sinh có mã HS99999"),
 ])

@@ -15,8 +15,10 @@ TEN_LOP = re.compile(r"\b\d{1,2}[A-Za-z]{1,2}\d{0,2}\b")
 HO = {"nguyen", "tran", "le", "pham", "hoang", "huynh", "phan", "vu", "vo", "dang", "bui", "do", "ho", "ngo", "duong", "ly",
       "dinh", "trinh", "mai", "dao", "ha", "luong", "luu", "cao", "ta", "doan", "to", "quach", "thai", "chu", "nghiem", "lam"}
 
-# Từ viết hoa hay đứng sau "em", "học sinh" nhưng không phải tên người.
-KHONG_PHAI_TEN = {"toan", "van", "ngu", "tieng", "anh", "hoa", "ly", "vat", "sinh", "co", "khoi", "lop", "mon", "thang", "kscl", "hs"}
+GOI_HOC_SINH = {"em", "bạn", "cháu", "bé", "con", "trò", "sinh"}
+
+# Từ viết hoa hay gặp nhưng không phải tên người.
+KHONG_PHAI_TEN = {"toan", "van", "ngu", "tieng", "anh", "hoa", "ly", "vat", "sinh", "co", "khoi", "lop", "mon", "thang", "kscl", "hs", "noi"}
 
 
 def bo_dau(chu: str) -> str:
@@ -74,31 +76,53 @@ class AnDanh:
 
     def _che_ten_goi(self, cau: str, lop: set[str]) -> str:
         """Xử lý cách gọi tắt như "em Chi", "bạn Thanh Chi"."""
-        mau = re.compile(r"\b((?:[Ee]m|[Bb]ạn|[Cc]háu|[Bb]é|[Cc]on|[Tt]rò|[Hh]ọc sinh)\s+)((?:[A-ZÀ-ỸĐ][a-zà-ỹđ]*\s*)+)")
+        cac_tu = list(re.finditer(r"\w+", cau))
+        for i in reversed(range(len(cac_tu) - 1)):
+            if cac_tu[i].group().lower() not in GOI_HOC_SINH:
+                continue
+            dau = cac_tu[i + 1].start()
+            cum = self._cum_viet_hoa(cau[dau:])
+            if cum:
+                # "em Chi Toán" thì bỏ chữ Toán ở cuối, vì đó là tên môn.
+                while len(cum) > 1 and bo_dau(cum[-1]) in KHONG_PHAI_TEN and not self._tim_ten_goi(" ".join(cum)):
+                    cum.pop()
+                cac_ten = [" ".join(cum)]
+            else:
+                # Gõ chữ thường thì thử 3 từ đứng sau, rồi 2 từ, rồi 1 từ.
+                cac_ten = [cau[dau:x.end()] for x in reversed(cac_tu[i + 1:i + 4])]
+            for ten in cac_ten:
+                if ung_vien := self._tim_ten_goi(ten):
+                    cau = cau[:dau] + self._chon(ten, ung_vien, lop) + cau[dau + len(ten):]
+                    break
+            else:
+                if cum and bo_dau(cum[0]) not in KHONG_PHAI_TEN:
+                    raise TraLoiNgay(f"Không tìm thấy học sinh tên {cac_ten[0]} trong dữ liệu bạn được xem.")
+        return cau
 
-        def doi(m: re.Match) -> str:
-            tu = m.group(2).split()
-            while True:
-                ten = " ".join(tu)
-                ung_vien = self._tim_ten_goi(ten)
-                if ung_vien:
-                    return m.group(1) + self._chon(ten, ung_vien, lop) + m.group(2)[len(ten):]
-                # "em Chi Toán" thì bỏ chữ Toán rồi tìm lại. "em Toán" thì để nguyên vì không phải tên người.
-                if bo_dau(tu[-1]) not in KHONG_PHAI_TEN:
-                    raise TraLoiNgay(f"Không tìm thấy học sinh tên {ten} trong dữ liệu bạn được xem.")
-                tu.pop()
-                if not tu:
-                    return m.group(0)
+    @staticmethod
+    def _viet_hoa(tu: str) -> bool:
+        return tu.isalpha() and tu[0].isupper()
 
-        return mau.sub(doi, cau)
+    def _cum_viet_hoa(self, cau: str) -> list[str]:
+        """Các từ viết hoa liền nhau ở đầu câu, gặp dấu câu thì dừng. Ví dụ "Phạm Thu Nga, lớp 9A1" lấy 3 từ."""
+        cum = []
+        for tu in cau.split():
+            chu = tu.strip(".,;:?!()\"")
+            if not self._viet_hoa(chu):
+                break
+            cum.append(chu)
+            if not tu.endswith(chu):
+                break
+        return cum
 
     def _tim_ten_goi(self, ten: str) -> list[dict]:
         """Tìm em có phần cuối họ tên trùng với cách gọi. Có em đúng cả dấu thì chỉ lấy các em đó."""
         cuoi = " " + bo_dau(ten)
         ket_qua = [x for khong_dau, nhom in self.theo_ten.items() if (" " + khong_dau).endswith(cuoi) for x in nhom]
-        dung_dau = [x for x in ket_qua if (" " + self._gon(x["hoTen"])).endswith(" " + ten)]
-        # Chữ như "Toán" không được nhận nhầm thành tên Toàn.
-        return dung_dau if dung_dau or bo_dau(ten) in KHONG_PHAI_TEN else ket_qua
+        dung_dau = [x for x in ket_qua if (" " + self._gon(x["hoTen"]).lower()).endswith(" " + ten.lower())]
+        # Gõ chữ thường không dấu, hoặc chữ như "Toán", thì dễ nhầm với từ khác nên phải đúng cả dấu mới nhận.
+        phai_dung_dau = not self._viet_hoa(ten.split()[0]) or bo_dau(ten) in KHONG_PHAI_TEN
+        return dung_dau if dung_dau or phai_dung_dau else ket_qua
 
     def _chon(self, ten: str, ung_vien: list[dict], lop: set[str]) -> str:
         dung_dau = [x for x in ung_vien if self._gon(x["hoTen"]).lower().endswith(ten.lower())]
@@ -111,13 +135,13 @@ class AnDanh:
                              "Bạn hỏi lại và ghi kèm mã học sinh nhé.")
         return ung_vien[0]["maHs"]
 
-    @staticmethod
-    def _kiem_tra_ten_la(cau: str) -> None:
-        """Còn cụm từ giống họ tên mà không có trong danh sách thì dừng lại, không gửi đi."""
-        for cum in re.findall(r"(?:[A-ZÀ-ỸĐ][a-zà-ỹđ]*(?:\s+|(?=\W|$))){2,}", cau):
-            tu = [bo_dau(x) for x in cum.split()]
-            if tu[0] in HO and not (set(tu) <= KHONG_PHAI_TEN):
-                raise TraLoiNgay(f"Không tìm thấy học sinh tên {cum.strip()} trong dữ liệu bạn được xem.")
+    def _kiem_tra_ten_la(self, cau: str) -> None:
+        """Còn cụm từ viết hoa bắt đầu bằng một họ mà không có trong danh sách thì dừng lại, không gửi đi."""
+        for m in re.finditer(r"\w+", cau):
+            if bo_dau(m.group()) in HO:
+                cum = self._cum_viet_hoa(cau[m.start():])
+                if len(cum) > 1 and not {bo_dau(x) for x in cum[1:]} <= KHONG_PHAI_TEN:
+                    raise TraLoiNgay(f"Không tìm thấy học sinh tên {' '.join(cum)} trong dữ liệu bạn được xem.")
 
     def che_du_lieu(self, chu: str) -> str:
         """Lớp chặn cuối cho dữ liệu sắp gửi đi: còn sót họ tên hay số điện thoại thì bỏ."""
