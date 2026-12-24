@@ -92,6 +92,29 @@ export const NAV_ITEMS: NavItemConfig[] = [
     allowedRoles: ['Ketoan', 'QLcs'], // QLcs chỉ xem học sinh còn nợ
   },
 
+  // Chấm công, lương
+  {
+    key: 'cham-cong',
+    path: '/cham-cong',
+    label: 'Chấm công',
+    group: 'Chấm công & Lương',
+    allowedRoles: ['QLcs', 'Ketoan'], // Kế toán chỉ xem và trả lại
+  },
+  {
+    key: 'bang-luong',
+    path: '/bang-luong',
+    label: 'Bảng lương tháng',
+    group: 'Chấm công & Lương',
+    allowedRoles: ['Ketoan', 'QLcs', 'QLtt'],
+  },
+  {
+    key: 'cong-cua-toi',
+    path: '/cong-cua-toi',
+    label: 'Công của tôi',
+    group: 'Chấm công & Lương',
+    allowedRoles: ['GV', 'QS'],
+  },
+
   // Rà soát, báo cáo và Trợ lý AI
   {
     key: 'ra-soat-du-lieu',

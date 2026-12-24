@@ -2,6 +2,7 @@ using Bogus;
 using Microsoft.EntityFrameworkCore;
 using TrungTam.Api.Common;
 using TrungTam.Api.Entities;
+using TrungTam.Api.Services;
 
 namespace TrungTam.Api.Data;
 
@@ -90,9 +91,11 @@ public static class DuLieuMau
         await db.SaveChangesAsync();
         await DuLieuMauHocTap.Tao(db, faker);
         await DuLieuMauHocPhi.Tao(db, faker);
+        await DuLieuMauLuong.Tao(db, faker, phamVi.ServiceProvider.GetRequiredService<ChamCongService>(),
+            phamVi.ServiceProvider.GetRequiredService<LuongService>());
         Console.WriteLine($"Đã tạo {await db.HocSinh.CountAsync()} học sinh, {await db.LopHoc.CountAsync()} lớp, " +
             $"{await db.NhanSu.CountAsync()} tài khoản, {await db.DiemDanh.CountAsync()} lượt điểm danh, " +
-            $"{await db.PhieuHocPhi.CountAsync()} phiếu học phí.");
+            $"{await db.PhieuHocPhi.CountAsync()} phiếu học phí, {await db.ChamCong.CountAsync()} buổi công.");
         Console.WriteLine("Tài khoản dùng thử: quanly, qlcs1, quansinh1a, gv.toan1, gvqs1, ketoan1.");
         Console.WriteLine("Mật khẩu là giá trị đã đặt ở DuLieuMau:MatKhau.");
     }

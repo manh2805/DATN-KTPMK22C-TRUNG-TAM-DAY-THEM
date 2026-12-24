@@ -44,6 +44,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, NguoiDungHienT
     public DbSet<ChiTietHocPhi> ChiTietHocPhi => Set<ChiTietHocPhi>();
     public DbSet<ThanhToan> ThanhToan => Set<ThanhToan>();
     public DbSet<HoanHocPhi> HoanHocPhi => Set<HoanHocPhi>();
+    public DbSet<ChamCong> ChamCong => Set<ChamCong>();
+    public DbSet<MucLuong> MucLuong => Set<MucLuong>();
+    public DbSet<KyLuong> KyLuong => Set<KyLuong>();
+    public DbSet<BangLuong> BangLuong => Set<BangLuong>();
+    public DbSet<ChiTietLuong> ChiTietLuong => Set<ChiTietLuong>();
     public DbSet<CanhBao> CanhBao => Set<CanhBao>();
     public DbSet<HoiDapAi> HoiDapAi => Set<HoiDapAi>();
     public DbSet<NhanXetAi> NhanXetAi => Set<NhanXetAi>();
@@ -110,6 +115,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, NguoiDungHienT
         model.Entity<ChiTietHocPhi>().HasIndex(x => new { x.PhieuHocPhiId, x.LopHocId, x.DonGia }).IsUnique();
         model.Entity<HoanHocPhi>().HasIndex(x => new { x.PhieuHocPhiId, x.LopHocId, x.DonGia }).IsUnique();
         model.Entity<BangGia>().HasIndex(x => new { x.LoaiPhi, x.SiSoTu, x.ApDungTu }).IsUnique();
+        model.Entity<ChamCong>().HasIndex(x => new { x.BuoiHocId, x.NhanSuId, x.Loai, x.Ngay }).IsUnique();
+        model.Entity<MucLuong>().HasIndex(x => new { x.NhanSuId, x.LopHocId, x.Loai, x.ApDungTu }).IsUnique();
+        model.Entity<KyLuong>().HasIndex(x => new { x.CoSoId, x.Thang, x.Nam }).IsUnique();
+        model.Entity<BangLuong>().HasIndex(x => new { x.KyLuongId, x.NhanSuId }).IsUnique();
+        model.Entity<ChiTietLuong>().HasIndex(x => new { x.BangLuongId, x.LopHocId, x.Loai, x.DonGia }).IsUnique();
 
         // Mỗi học sinh chỉ có một khoản cọc chưa trả.
         model.Entity<DatCoc>().HasIndex(x => x.HocSinhId, "ux_dat_coc")
@@ -128,6 +138,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, NguoiDungHienT
         model.Entity<XepLop>().HasIndex(x => x.DangKyHocId);
         model.Entity<HocSinh>().HasIndex(x => x.HoTen);
         model.Entity<PhuHuynh>().HasIndex(x => x.SoDienThoai);
+        model.Entity<ChamCong>().HasIndex(x => x.Ngay);
         model.Entity<NhatKyThayDoi>().HasIndex(x => new { x.TenBang, x.BanGhiId });
     }
 
@@ -230,6 +241,26 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, NguoiDungHienT
             t.HasCheckConstraint("ck_hoan_hoc_phi_so_tien_tra", "so_tien_tra >= 0");
             t.HasCheckConstraint("ck_hoan_hoc_phi_tra_khong_qua", "so_tien_tra <= so_tien");
         });
+        model.Entity<ChamCong>().ToTable(t =>
+            t.HasCheckConstraint("ck_cham_cong_bao_sai", "NOT cho_xu_ly OR bao_sai IS NOT NULL"));
+        model.Entity<MucLuong>().ToTable(t =>
+            t.HasCheckConstraint("ck_muc_luong_don_gia", "don_gia >= 0"));
+        model.Entity<KyLuong>().ToTable(t =>
+        {
+            t.HasCheckConstraint("ck_ky_luong_thang", "thang BETWEEN 1 AND 12");
+            t.HasCheckConstraint("ck_ky_luong_nam", "nam BETWEEN 2020 AND 2100");
+            t.HasCheckConstraint("ck_ky_luong_duyet",
+                "trang_thai = 'DangChamCong' OR (nguoi_duyet_id IS NOT NULL AND ngay_duyet IS NOT NULL)");
+            t.HasCheckConstraint("ck_ky_luong_chot",
+                "trang_thai <> 'DaChot' OR (nguoi_chot_id IS NOT NULL AND ngay_chot IS NOT NULL)");
+        });
+        model.Entity<BangLuong>().ToTable(t =>
+            t.HasCheckConstraint("ck_bang_luong_dieu_chinh", "dieu_chinh = 0 OR ly_do_dieu_chinh IS NOT NULL"));
+        model.Entity<ChiTietLuong>().ToTable(t =>
+        {
+            t.HasCheckConstraint("ck_chi_tiet_luong_so_buoi", "so_buoi > 0");
+            t.HasCheckConstraint("ck_chi_tiet_luong_don_gia", "don_gia >= 0");
+        });
         model.Entity<CanhBao>().ToTable(t => t.HasCheckConstraint("ck_canh_bao_mot_doi_tuong",
             "num_nonnulls(buoi_hoc_id, bai_kscl_id, so_hoc_tap_id, hoc_sinh_id) = 1"));
         model.Entity<NhanXetAi>().ToTable(t =>
@@ -272,6 +303,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, NguoiDungHienT
         model.Entity<ChiTietHocPhi>().Property(x => x.PhanTramGiam).HasDefaultValue((short)0);
         model.Entity<ChiTietHocPhi>().Property(x => x.TienGiayKiemTra).HasDefaultValue(0m);
         model.Entity<HoanHocPhi>().Property(x => x.SoTienTra).HasDefaultValue(0m);
+        model.Entity<ChamCong>().Property(x => x.DuocTinh).HasDefaultValue(true);
+        model.Entity<ChamCong>().Property(x => x.ChoXuLy).HasDefaultValue(false);
+        model.Entity<KyLuong>().Property(x => x.TrangThai).HasDefaultValue(TrangThaiKyLuong.DangChamCong);
+        model.Entity<BangLuong>().Property(x => x.DieuChinh).HasDefaultValue(0m);
         model.Entity<CanhBao>().Property(x => x.TrangThai).HasDefaultValue(TrangThaiCanhBao.ChuaXuLy);
         model.Entity<CanhBao>().Property(x => x.NgayTao).HasDefaultValueSql("now()");
         model.Entity<HoiDapAi>().Property(x => x.ThoiGian).HasDefaultValueSql("now()");

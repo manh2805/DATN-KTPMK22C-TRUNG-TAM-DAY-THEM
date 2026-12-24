@@ -133,11 +133,7 @@ public class RaSoatService(AppDbContext db, NguoiDungHienTai nguoiDung, QuyenLop
     /// <summary>Buổi đã qua mà chưa điểm danh, hoặc có kiểm tra mà còn em chưa có điểm.</summary>
     private async Task<List<CanhBao>> TimBuoiThieu(int coSoId, DateOnly homNay)
     {
-        var chuaDiemDanh = await db.BuoiHoc.AsNoTracking()
-            .Where(x => x.LopHoc.CoSoId == coSoId && x.Ngay < homNay && x.TrangThai == TrangThaiBuoi.ChuaHoc
-                && x.LopHoc.XepLop.Any(h => h.NgayBatDau <= x.Ngay && (h.NgayKetThuc == null || h.NgayKetThuc >= x.Ngay)
-                    && (h.Loai == LoaiXepLop.HocChinh || x.LopHoc.HinhThuc == HinhThucLop.HocDuoi)
-                    && h.DangKyHoc.HocSinh.TrangThai != TrangThaiHocSinh.TamNghi && h.DangKyHoc.HocSinh.TrangThai != TrangThaiHocSinh.DinhChi))
+        var chuaDiemDanh = await buoiHocService.ChuaDiemDanh(coSoId, homNay)
             .Select(x => new { x.Id, x.Ngay, x.LopHoc.TenLop, x.LopHoc.MonHoc.TenMon }).ToListAsync();
         var thieuDiem = await db.BuoiHoc.AsNoTracking()
             .Where(x => x.LopHoc.CoSoId == coSoId && x.TrangThai == TrangThaiBuoi.DaHoc && x.CoKiemTra && x.Ngay < homNay)

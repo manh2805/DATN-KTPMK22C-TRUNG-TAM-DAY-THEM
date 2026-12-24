@@ -38,6 +38,15 @@ const PhieuHocPhiPage = lazy(() =>
 const ThuHocPhiPage = lazy(() =>
   import('./pages/ThuHocPhiPage').then((m) => ({ default: m.ThuHocPhiPage })),
 );
+const ChamCongPage = lazy(() =>
+  import('./pages/ChamCongPage').then((m) => ({ default: m.ChamCongPage })),
+);
+const BangLuongPage = lazy(() =>
+  import('./pages/BangLuongPage').then((m) => ({ default: m.BangLuongPage })),
+);
+const CongCuaToiPage = lazy(() =>
+  import('./pages/CongCuaToiPage').then((m) => ({ default: m.CongCuaToiPage })),
+);
 const RaSoatDuLieuPage = lazy(() =>
   import('./pages/RaSoatDuLieuPage').then((m) => ({ default: m.RaSoatDuLieuPage })),
 );
@@ -68,6 +77,9 @@ const PAGES: Record<string, React.ComponentType> = {
   'so-hoc-tap-thang': SoHocTapThangPage,
   'phieu-hoc-phi': PhieuHocPhiPage,
   'thu-hoc-phi': ThuHocPhiPage,
+  'cham-cong': ChamCongPage,
+  'bang-luong': BangLuongPage,
+  'cong-cua-toi': CongCuaToiPage,
   'ra-soat-du-lieu': RaSoatDuLieuPage,
   'bao-cao-hoc-tap': BaoCaoHocTapPage,
   'tro-ly-ai': TroLyAiPage,

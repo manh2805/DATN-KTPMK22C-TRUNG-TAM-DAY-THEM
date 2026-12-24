@@ -13,6 +13,7 @@ import {
 } from 'antd';
 import {
   BankOutlined,
+  CalendarOutlined,
   LogoutOutlined,
   MenuOutlined,
   RobotOutlined,
@@ -34,6 +35,7 @@ const GROUP_ICONS: Record<string, React.ReactNode> = {
   'Lớp học': <BankOutlined />,
   'Sổ học tập': <SolutionOutlined />,
   'Học phí': <BankOutlined />,
+  'Chấm công & Lương': <CalendarOutlined />,
   'Rà soát & Báo cáo': <RobotOutlined />,
 };
 

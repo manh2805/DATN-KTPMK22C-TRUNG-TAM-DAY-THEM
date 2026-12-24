@@ -976,3 +976,126 @@ export interface ApiDongSoLieuAiDto {
   soBuoiNghi: number;
   soLoiDacBiet: number;
 }
+
+// ----- Chấm công, lương (UC15, UC16) -----
+
+export type ApiLoaiCong = 'DayChinh' | 'DayThay' | 'DayBu' | 'QuanSinh';
+export type ApiTrangThaiKyLuong = 'DangChamCong' | 'DaDuyetCong' | 'DaChot';
+
+export interface ApiKyLuongDto {
+  coSoId: number;
+  tenCoSo: string | null;
+  thang: number;
+  nam: number;
+  trangThai: ApiTrangThaiKyLuong;
+  nguoiDuyet: string | null;
+  ngayDuyet: string | null;
+  nguoiChot: string | null;
+  ngayChot: string | null;
+  lyDoMoLai: string | null;
+  soCongPhatSinh: number; // Buổi công có thêm sau khi đã duyệt nên chưa nằm trong kỳ
+}
+
+export interface ApiChamCongDto {
+  id: number;
+  nhanSuId: number;
+  hoTen: string | null;
+  buoiHocId: number;
+  lopHocId: number;
+  tenLop: string | null;
+  tenMon: string | null;
+  tenCoSo: string | null;
+  loai: ApiLoaiCong;
+  ngay: string;
+  ngayBuoiHoc: string; // Khác ngay khi là dạy bù
+  gioBatDau: string;
+  gioKetThuc: string;
+  duocTinh: boolean;
+  baoSai: string | null;
+  choXuLy: boolean;
+  ghiChu: string | null;
+  nguoiSua: string | null;
+}
+
+export interface ApiBangCongDto {
+  ky: ApiKyLuongDto;
+  soBuoiChuaDiemDanh: number;
+  cong: ApiChamCongDto[];
+}
+
+export interface ApiChamCongThemDto {
+  buoiHocId: number;
+  nhanSuId: number;
+  loai: ApiLoaiCong;
+  ghiChu: string;
+}
+
+export interface ApiMucLuongDto {
+  nhanSuId: number;
+  hoTen: string | null;
+  lopHocId: number;
+  tenLop: string | null;
+  tenMon: string | null;
+  loai: ApiLoaiCong;
+  soBuoi: number;
+  donGia: number | null;
+  apDungTu: string | null;
+  soBuoiThieuMuc: number;
+}
+
+export interface ApiMucLuongNhapDto {
+  nhanSuId: number;
+  lopHocId: number;
+  loai: ApiLoaiCong;
+  donGia: number;
+  apDungTu: string;
+}
+
+export interface ApiChiTietLuongDto {
+  lopHocId: number;
+  tenLop: string | null;
+  tenMon: string | null;
+  loai: ApiLoaiCong;
+  soBuoi: number;
+  donGia: number | null;
+  thanhTien: number;
+}
+
+export interface ApiBangLuongDto {
+  nhanSuId: number;
+  hoTen: string | null;
+  soBuoi: number;
+  chiTiet: ApiChiTietLuongDto[];
+  tienCong: number;
+  dieuChinh: number;
+  lyDoDieuChinh: string | null;
+  tongTien: number;
+  thieuMucLuong: boolean;
+}
+
+export interface ApiBangLuongThangDto {
+  ky: ApiKyLuongDto;
+  nhanSu: ApiBangLuongDto[];
+  tongTien: number;
+}
+
+export interface ApiCongCuaToiDto {
+  ky: ApiKyLuongDto;
+  cong: ApiChamCongDto[];
+  luong: ApiBangLuongDto | null; // Chỉ có khi kỳ đã chốt
+}
+
+export interface ApiLuongNhanSuDto {
+  nhanSuId: number;
+  hoTen: string | null;
+  coSo: { coSoId: number; tenCoSo: string | null; soBuoi: number; tongTien: number }[];
+  soBuoi: number;
+  tongTien: number;
+  thieuMucLuong: boolean;
+}
+
+export interface ApiTongHopLuongDto {
+  ky: ApiKyLuongDto[];
+  nhanSu: ApiLuongNhanSuDto[];
+  tongTien: number;
+}

@@ -53,3 +53,9 @@ public enum LyDoHoan { NghiHan, HocDuoi }
 public enum LoaiCanhBao { ThieuDiemDanh, ThieuKetQua, ThieuDiemKscl, ChuaChotSo, ThieuThongTin, NghiQuaNua }
 
 public enum TrangThaiCanhBao { ChuaXuLy, DaXuLy }
+
+/// <summary>Dạy bù là buổi dạy riêng cho em đã nghỉ, lấy từ điểm danh học bù.</summary>
+public enum LoaiCong { DayChinh, DayThay, DayBu, QuanSinh }
+
+/// <summary>Quản lý cơ sở duyệt công xong thì kế toán mới chốt lương.</summary>
+public enum TrangThaiKyLuong { DangChamCong, DaDuyetCong, DaChot }

@@ -32,6 +32,8 @@ builder.Services.AddScoped<SoHocTapService>();
 builder.Services.AddScoped<GiamHocPhiService>();
 builder.Services.AddScoped<PhieuHocPhiService>();
 builder.Services.AddScoped<ThuHocPhiService>();
+builder.Services.AddScoped<ChamCongService>();
+builder.Services.AddScoped<LuongService>();
 builder.Services.AddScoped<RaSoatService>();
 builder.Services.AddScoped<BaoCaoService>();
 builder.Services.AddScoped<TroLyAiService>();

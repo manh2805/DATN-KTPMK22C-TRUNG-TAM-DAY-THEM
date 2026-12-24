@@ -1,6 +1,6 @@
 # Hệ thống quản lý trung tâm dạy thêm đa cơ sở
 
-Đồ án tốt nghiệp ngành Kỹ thuật phần mềm. Hệ thống quản lý tuyển sinh, lớp học, sổ học tập, học phí của nhiều cơ sở và có trợ lý AI hỗ trợ theo dõi tình hình học tập.
+Đồ án tốt nghiệp ngành Kỹ thuật phần mềm. Hệ thống quản lý tuyển sinh, lớp học, sổ học tập, học phí, lương của nhiều cơ sở và có trợ lý AI hỗ trợ theo dõi tình hình học tập.
 
 ## Thư mục
 
@@ -35,6 +35,8 @@ Trong `TrungTam.Api`:
 - Khảo sát chất lượng theo chương, nhiều lần thi, chỉ cần đạt một lần.
 - Sổ học tập tháng: điểm trung bình, xếp hạng, nhận xét; chốt sổ và mở lại có lý do.
 - Học phí: duyệt khuyến học, miễn giảm theo môn; phiếu tháng, phiếu học đuổi; thu tiền, tự bỏ khuyến học khi quá hạn; công nợ, quyết toán khi nghỉ hẳn.
+- Chấm công: công của giáo viên, quản sinh tự tạo từ buổi đã điểm danh và phân công, có dạy thay, dạy bù; người dạy báo sai, quản lý cơ sở sửa và duyệt.
+- Lương theo số buổi: mức lương riêng của từng người ở từng lớp, khoản điều chỉnh có lý do, chốt kỳ lương tháng, mở lại có lý do; tổng hợp một người làm ở nhiều cơ sở.
 - Rà soát dữ liệu nhập thiếu, tạo cảnh báo cho người phụ trách và tự đóng khi đã nhập đủ.
 - Báo cáo học tập theo trung tâm, cơ sở, lớp, học sinh; danh sách học sinh cần chú ý.
 - Trợ lý AI: hỏi đáp về tình hình học tập trên dữ liệu người hỏi được xem, viết nhận xét tháng cho từng lớp. Họ tên học sinh được đổi thành mã trước khi gửi cho mô hình.
@@ -79,7 +81,7 @@ Cần cài [.NET SDK 10](https://dotnet.microsoft.com/download) và PostgreSQL 1
 | `qlcs1`, `qlcs2`, `qlcs3` | Quản lý cơ sở 1, 2, 3 |
 | `quansinh1a` | Quản sinh cơ sở 1 |
 | `gv.toan1` | Giáo viên Toán cơ sở 1 |
-| `gvqs1` | Vừa là giáo viên vừa là quản sinh |
+| `gvqs1` | Vừa là giáo viên vừa là quản sinh ở cơ sở 1, có dạy thay ở cơ sở 2 |
 | `ketoan1` | Kế toán cơ sở 1 |
 
 Khi lấy mã nguồn mới về mà có thêm migration, chạy `dotnet tool restore` rồi `dotnet ef database update` trong `backend/TrungTam.Api`. Dữ liệu cũ được giữ nguyên.
@@ -161,7 +163,7 @@ MAT_KHAU_THU=MẬT_KHẨU_TÀI_KHOẢN_DÙNG_THỬ python danh_gia/chay.py
 
 Kết quả ghi vào `tro-ly-ai/danh_gia/ket_qua.md`.
 
-Kiểm thử chạy trên CSDL riêng tên `trung_tam_test`, tự tạo lại mỗi lần chạy, nên tài khoản PostgreSQL cần quyền tạo CSDL.
+Kiểm thử chạy trên hai CSDL riêng tên `trung_tam_test` và `trung_tam_test_luong`, tự tạo lại mỗi lần chạy, nên tài khoản PostgreSQL cần quyền tạo CSDL.
 
 ## Đổi cấu trúc bảng
 

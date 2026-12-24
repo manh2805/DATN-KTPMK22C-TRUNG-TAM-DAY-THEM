@@ -39,6 +39,14 @@ public class BuoiHocService(AppDbContext db, NguoiDungHienTai nguoiDung, QuyenLo
             .Select(SangDto).ToListAsync();
     }
 
+    /// <summary>Các buổi trước ngày đã cho mà chưa điểm danh, bỏ qua lớp chưa có học sinh vào ngày đó.</summary>
+    public IQueryable<BuoiHoc> ChuaDiemDanh(int coSoId, DateOnly truocNgay) =>
+        db.BuoiHoc.AsNoTracking()
+            .Where(x => x.LopHoc.CoSoId == coSoId && x.Ngay < truocNgay && x.TrangThai == TrangThaiBuoi.ChuaHoc
+                && x.LopHoc.XepLop.Any(h => h.NgayBatDau <= x.Ngay && (h.NgayKetThuc == null || h.NgayKetThuc >= x.Ngay)
+                    && (h.Loai == LoaiXepLop.HocChinh || x.LopHoc.HinhThuc == HinhThucLop.HocDuoi)
+                    && h.DangKyHoc.HocSinh.TrangThai != TrangThaiHocSinh.TamNghi && h.DangKyHoc.HocSinh.TrangThai != TrangThaiHocSinh.DinhChi));
+
     /// <summary>Quản lý cơ sở tạo buổi học cả tháng cho mọi lớp đang mở. Chạy lại nhiều lần không bị trùng.</summary>
     public async Task<int> TaoTheoLich(int coSoId, short thang, short nam)
     {

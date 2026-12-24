@@ -33,10 +33,12 @@ public class MayChuThu : WebApplicationFactory<Program>, IAsyncLifetime
     public Dictionary<string, int> Mon { get; private set; } = [];
     public Dictionary<string, int> NhanSu { get; private set; } = [];
 
+    protected virtual string TenCsdl => "trung_tam_test";
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         var cauHinh = new ConfigurationBuilder().AddUserSecrets<Program>().AddEnvironmentVariables().Build();
-        var ketNoi = new NpgsqlConnectionStringBuilder(cauHinh.GetConnectionString("TrungTam")) { Database = "trung_tam_test" };
+        var ketNoi = new NpgsqlConnectionStringBuilder(cauHinh.GetConnectionString("TrungTam")) { Database = TenCsdl };
         builder.UseSetting("ConnectionStrings:TrungTam", ketNoi.ConnectionString);
         builder.UseSetting("Jwt:Khoa", "khoa-chi-dung-khi-kiem-thu-0123456789");
         builder.UseSetting("KhoaDichVu", KhoaDichVu);
@@ -217,3 +219,12 @@ public static class TienIch
 
 [CollectionDefinition("api")]
 public class NhomApi : ICollectionFixture<MayChuThu>;
+
+/// <summary>CSDL riêng cho kiểm thử lương, vì mỗi ca tạo thêm một cơ sở. Hai nhóm chạy song song.</summary>
+public class MayChuThuLuong : MayChuThu
+{
+    protected override string TenCsdl => "trung_tam_test_luong";
+}
+
+[CollectionDefinition("luong")]
+public class NhomLuong : ICollectionFixture<MayChuThuLuong>;
