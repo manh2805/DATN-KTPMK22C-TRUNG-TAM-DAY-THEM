@@ -26,8 +26,10 @@ def _khai_bao(ten: str, mo_ta: str, tham_so: dict, bat_buoc: list[str]) -> dict:
 
 
 KHAI_BAO = [
-    _khai_bao("tong_hop_lop", "Số liệu tháng của từng lớp và của cả cơ sở: sĩ số, số buổi, tỷ lệ đi học, điểm trung bình, "
-              "số em yếu, số lỗi, đã chốt sổ chưa. Dùng để so sánh các lớp, các cơ sở.",
+    _khai_bao("tong_hop_co_so", "Số liệu tháng của cả cơ sở: số lớp, số học sinh, tỷ lệ đi học, điểm trung bình, số em yếu, "
+              "số sổ chưa chốt. Dùng khi hỏi chung một cơ sở hoặc so sánh các cơ sở.", {**THANG_NAM, **CO_SO}, ["thang", "nam"]),
+    _khai_bao("tong_hop_lop", "Số liệu tháng của từng lớp: sĩ số, số buổi, tỷ lệ đi học, điểm trung bình, số em yếu, "
+              "số lỗi đặc biệt, đã chốt sổ chưa. Dùng khi hỏi chung một lớp hoặc so sánh các lớp.",
               {**THANG_NAM, **CO_SO, **LOP_MON}, ["thang", "nam"]),
     _khai_bao("tim_hoc_sinh", "Danh sách học sinh trong tháng theo điều kiện, mỗi em mỗi môn một dòng: điểm trung bình, số buổi học, "
               "số buổi nghỉ, số lỗi, số lỗi đặc biệt, lý do cần chú ý. Dùng cho câu hỏi ai, bao nhiêu em, em nào nhiều nhất.",
@@ -73,10 +75,12 @@ class CongCu:
         self.co_so = co_so_duoc_xem
         self.ma_da_xem: set[str] = set()
         self.nguon: list[str] = []
+        # Bảng học sinh của lần tìm cuối cùng, hiện dưới câu trả lời để người dùng đối chiếu.
+        self.bang: list[dict] = []
 
     async def chay(self, ten: str, tham_so: dict) -> dict:
-        ham = {"tong_hop_lop": self.tong_hop_lop, "tim_hoc_sinh": self.tim_hoc_sinh, "xem_hoc_sinh": self.xem_hoc_sinh,
-               "xem_khao_sat": self.xem_khao_sat, "du_lieu_con_thieu": self.du_lieu_con_thieu}.get(ten)
+        ham = {"tong_hop_co_so": self.tong_hop_co_so, "tong_hop_lop": self.tong_hop_lop, "tim_hoc_sinh": self.tim_hoc_sinh,
+               "xem_hoc_sinh": self.xem_hoc_sinh, "xem_khao_sat": self.xem_khao_sat, "du_lieu_con_thieu": self.du_lieu_con_thieu}.get(ten)
         if ham is None:
             return {"thong_bao": f"Không có hàm {ten}."}
         try:
@@ -116,6 +120,24 @@ class CongCu:
 
     # ----- Các hàm -----
 
+    async def tong_hop_co_so(self, ts: dict) -> dict:
+        thang, co_so = self._thang(ts), self._loc_co_so(ts)
+        if co_so is None:
+            return KHONG_QUYEN
+        if thang is None:
+            return {"thong_bao": "Thiếu tháng hoặc năm."}
+        ket_qua = []
+        for cs in co_so:
+            bc = await self.api.lay(f"/api/bao-cao/co-so/{cs['id']}", thang=thang[0], nam=thang[1])
+            if bc["soLop"]:
+                ket_qua.append({"co_so": cs["ten"], "so_lop": bc["soLop"], "so_hoc_sinh": bc["soHocSinh"],
+                                "ty_le_di_hoc": bc["tyLeDiHoc"], "diem_tb": bc["diemTrungBinh"], "so_em_yeu": bc["soEmYeu"],
+                                "so_loi_dac_biet": bc["soLoiDacBiet"], "so_so_chua_chot": bc["soSoChuaChot"]})
+        if not ket_qua:
+            return KHONG_CO
+        self._ghi_nguon(f"Báo cáo cơ sở tháng {thang[0]}/{thang[1]}")
+        return {"thang": thang[0], "nam": thang[1], "ket_qua": ket_qua}
+
     async def tong_hop_lop(self, ts: dict) -> dict:
         thang, co_so = self._thang(ts), self._loc_co_so(ts)
         if co_so is None:
@@ -125,17 +147,13 @@ class CongCu:
         ket_qua = []
         for cs in co_so:
             bc = await self.api.lay(f"/api/bao-cao/co-so/{cs['id']}", thang=thang[0], nam=thang[1])
-            lop = [{"lop": x["tenLop"], "mon": x["tenMon"], "si_so": x["soHocSinh"], "so_buoi": x["soBuoi"],
-                    "ty_le_di_hoc": x["tyLeDiHoc"], "diem_tb": x["diemTrungBinh"], "so_em_yeu": x["soEmYeu"],
-                    "so_loi_dac_biet": x["soLoiDacBiet"], "da_chot_so": x["trangThaiSo"] == "DaChot"}
-                   for x in bc["lop"] if self._khop(ts, x["tenLop"], x["tenMon"])]
-            if lop:
-                ket_qua.append({"co_so": cs["ten"], "ca_co_so": {
-                    "so_lop": bc["soLop"], "so_hoc_sinh": bc["soHocSinh"], "ty_le_di_hoc": bc["tyLeDiHoc"],
-                    "diem_tb": bc["diemTrungBinh"], "so_em_yeu": bc["soEmYeu"], "so_so_chua_chot": bc["soSoChuaChot"]}, "lop": lop})
+            ket_qua += [{"co_so": cs["ten"], "lop": x["tenLop"], "mon": x["tenMon"], "si_so": x["soHocSinh"], "so_buoi": x["soBuoi"],
+                         "ty_le_di_hoc": x["tyLeDiHoc"], "diem_tb": x["diemTrungBinh"], "so_em_yeu": x["soEmYeu"],
+                         "so_loi_dac_biet": x["soLoiDacBiet"], "da_chot_so": x["trangThaiSo"] == "DaChot"}
+                        for x in bc["lop"] if self._khop(ts, x["tenLop"], x["tenMon"])]
         if not ket_qua:
             return KHONG_CO
-        self._ghi_nguon(f"Báo cáo tháng {thang[0]}/{thang[1]}, {self._pham_vi(ts)}")
+        self._ghi_nguon(f"Báo cáo lớp tháng {thang[0]}/{thang[1]}, {self._pham_vi(ts)}")
         return {"thang": thang[0], "nam": thang[1], "ket_qua": ket_qua}
 
     async def tim_hoc_sinh(self, ts: dict) -> dict:
@@ -168,6 +186,7 @@ class CongCu:
         if ts.get("sap_xep") in cach_xep:
             dong.sort(key=cach_xep[ts["sap_xep"]])
         so_dong = min(max(_so(ts.get("so_dong")) or 30, 1), 60)
+        self.bang = dong[:so_dong]
         return {"thang": thang[0], "nam": thang[1], "tong_so_dong": len(dong), "so_hoc_sinh_khac_nhau": len({x["ma_hs"] for x in dong}),
                 "danh_sach": dong[:so_dong]}
 

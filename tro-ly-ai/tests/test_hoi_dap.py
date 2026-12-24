@@ -14,6 +14,8 @@ def test_tra_loi_co_so_lieu_va_khong_gui_ho_ten(hoi, gia):
     kq = hoi("Tháng 11 lớp 9A1 môn Toán có ai nghỉ quá 3 buổi?")
     assert kq["cauTraLoi"] == "Có 1 em:\n- Vũ Quang Hà (HS00001) nghỉ 4 buổi."
     assert kq["nguon"] == ["Kết quả học tập tháng 11/2026, lớp 9A1 môn toan"]
+    assert kq["bang"] == [{"maHs": "HS00001", "hoTen": "Vũ Quang Hà", "lop": "9A1", "mon": "Toán", "diemTrungBinh": 4.0,
+                           "soBuoiNghi": 4, "soLoiDacBiet": 0}]
     # Số liệu gửi cho mô hình đã lọc đúng một em, chỉ có mã.
     so_lieu = gia.gui_mo_hinh[1]["messages"][-1]["content"]
     assert '"tong_so_dong": 1' in so_lieu and "HS00001" in so_lieu and "HS00003" not in so_lieu
@@ -50,7 +52,8 @@ def test_khong_goi_ham_thi_khong_nhan_cau_tra_loi(hoi, gia):
 
 def test_mo_hinh_bia_ma_hoc_sinh_thi_khong_nhan(hoi, gia):
     gia.kich_ban = [("tim_hoc_sinh", {**THANG, "lop": "9A1"}), "HS00005 nghỉ 9 buổi."]
-    assert "chưa trả lời chắc chắn" in hoi("Ai nghỉ nhiều nhất lớp 9A1?")["cauTraLoi"]
+    kq = hoi("Ai nghỉ nhiều nhất lớp 9A1?")
+    assert "chưa trả lời chắc chắn" in kq["cauTraLoi"] and kq["bang"] == []
 
 
 def test_khong_co_du_lieu(hoi, gia):
