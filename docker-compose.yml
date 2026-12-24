@@ -75,7 +75,7 @@ services:
       - tro-ly-ai
     restart: unless-stopped
 
-  # Nginx phục vụ giao diện qua HTTPS và chuyển /api, /tro-ly-ai vào trong
+  # Nginx phục vụ giao diện qua HTTPS và chuyển /api, /dich-vu-ai vào trong
   web:
     build:
       context: .

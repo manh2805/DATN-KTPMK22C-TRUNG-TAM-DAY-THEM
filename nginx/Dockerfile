@@ -4,7 +4,7 @@ WORKDIR /src
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
 COPY frontend/ .
-ENV VITE_API_BASE_URL=/api VITE_TRO_LY_AI_URL=/tro-ly-ai
+ENV VITE_API_BASE_URL=/api VITE_TRO_LY_AI_URL=/dich-vu-ai
 RUN npm run build
 
 FROM nginx:1.29-alpine
