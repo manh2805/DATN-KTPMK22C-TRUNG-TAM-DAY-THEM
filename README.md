@@ -10,6 +10,8 @@
 | `backend/TrungTam.TacVu` | Dịch vụ tác vụ định kỳ bằng Hangfire: rà soát hằng ngày, viết nhận xét đầu tháng |
 | `backend/TrungTam.Tests` | Kiểm thử tự động bằng xUnit |
 | `tro-ly-ai` | Dịch vụ trợ lý AI bằng Python FastAPI, có bộ câu hỏi đánh giá trong `danh_gia` |
+| `frontend` | Giao diện web bằng React, TypeScript và Ant Design |
+| `nginx` | Phục vụ giao diện qua HTTPS, chuyển yêu cầu vào Web API và trợ lý AI |
 | `docker-compose.yml` | Chạy PostgreSQL 16 hoặc toàn bộ hệ thống bằng Docker |
 
 Trong `TrungTam.Api`:
@@ -82,6 +84,18 @@ Cần cài [.NET SDK 10](https://dotnet.microsoft.com/download) và PostgreSQL 1
 
 Khi lấy mã nguồn mới về mà có thêm migration, chạy `dotnet tool restore` rồi `dotnet ef database update` trong `backend/TrungTam.Api`. Dữ liệu cũ được giữ nguyên.
 
+### Giao diện
+
+Cần Node.js từ 20.19 trở lên. Chạy Web API trước, sau đó:
+
+```
+cd frontend
+npm install
+npm run dev
+```
+
+Mở http://localhost:5173 và đăng nhập bằng một tài khoản dùng thử.
+
 ### Trợ lý AI
 
 Cần Python 3.13 và một khóa của nhà cung cấp mô hình ngôn ngữ có API dạng Chat Completions.
@@ -110,14 +124,21 @@ Mở http://localhost:5070/hangfire để xem lịch và chạy thử từng vi�
 
 ## Chạy toàn bộ bằng Docker
 
-Chép `.env.example` thành `.env`, điền đủ các dòng rồi chạy:
+Chép `.env.example` thành `.env`, điền đủ các dòng. Tạo chứng chỉ HTTPS dùng thử:
+
+```
+mkdir -p nginx/chung-chi
+openssl req -x509 -newkey rsa:2048 -nodes -days 365 -subj "/CN=localhost" -addext "subjectAltName=DNS:localhost" -keyout nginx/chung-chi/trung-tam.key -out nginx/chung-chi/trung-tam.crt
+```
+
+Khi có tên miền thật thì thay hai tệp này bằng chứng chỉ của tên miền. Sau đó chạy:
 
 ```
 docker compose up -d --build
 docker compose run --rm api --du-lieu-mau
 ```
 
-Lệnh thứ hai tạo dữ liệu mẫu, chỉ chạy một lần khi CSDL còn trống. Web API ở cổng 5059, trợ lý AI ở cổng 8000, chỉ mở cho chính máy đang chạy.
+Lệnh thứ hai tạo dữ liệu mẫu, chỉ chạy một lần khi CSDL còn trống. Web API ở cổng 5059, trợ lý AI ở cổng 8000, chỉ mở cho chính máy đang chạy. Mở https://localhost để dùng giao diện, trình duyệt sẽ cảnh báo vì chứng chỉ dùng thử là tự ký.
 
 ## Kiểm thử
 

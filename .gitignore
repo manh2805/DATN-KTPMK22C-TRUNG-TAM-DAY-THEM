@@ -28,3 +28,6 @@ __pycache__/
 
 # Kết quả tạm khi đánh giá trợ lý AI
 tro-ly-ai/danh_gia/ket_qua.json
+
+# Chứng chỉ HTTPS
+nginx/chung-chi/

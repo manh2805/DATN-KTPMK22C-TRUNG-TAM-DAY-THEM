@@ -75,5 +75,20 @@ services:
       - tro-ly-ai
     restart: unless-stopped
 
+  # Nginx phục vụ giao diện qua HTTPS và chuyển /api, /tro-ly-ai vào trong
+  web:
+    build:
+      context: .
+      dockerfile: nginx/Dockerfile
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/chung-chi:/etc/nginx/chung-chi:ro
+    depends_on:
+      - api
+      - tro-ly-ai
+    restart: unless-stopped
+
 volumes:
   du_lieu_db:
