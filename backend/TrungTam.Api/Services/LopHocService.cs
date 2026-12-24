@@ -7,7 +7,8 @@ using TrungTam.Api.Entities;
 namespace TrungTam.Api.Services;
 
 /// <summary>UC5: mở lớp, sửa lớp, đóng lớp.</summary>
-public class LopHocService(AppDbContext db, NguoiDungHienTai nguoiDung, PhanCongService phanCongService)
+public class LopHocService(AppDbContext db, NguoiDungHienTai nguoiDung, PhanCongService phanCongService,
+    QuyenLopService quyenLop, BuoiHocService buoiHocService)
 {
     public async Task<TrangKetQua<LopHocDongDto>> LayDanhSach(string? tuKhoa, int? coSoId, short? khoi, int? monHocId,
         TrangThaiLop? trangThai, int trang, int soDong)
@@ -26,7 +27,8 @@ public class LopHocService(AppDbContext db, NguoiDungHienTai nguoiDung, PhanCong
             .Skip((trang - 1) * soDong).Take(soDong)
             .Select(x => new LopHocDongDto(x.Id, x.MaLop, x.TenLop, x.Khoi, x.MonHocId, x.MonHoc.TenMon,
                 x.CoSoId, x.CoSo.TenCoSo, x.NamHoc, x.HinhThuc,
-                x.XepLop.Count(h => h.NgayKetThuc == null && h.Loai == LoaiXepLop.HocChinh), x.SiSoToiDa, x.TrangThai,
+                x.XepLop.Count(h => h.NgayKetThuc == null
+                    && (h.Loai == LoaiXepLop.HocChinh || x.HinhThuc == HinhThucLop.HocDuoi)), x.SiSoToiDa, x.TrangThai,
                 x.PhanCong.Where(p => p.NhiemVu == NhiemVu.GiaoVienChinh && (p.DenNgay == null || p.DenNgay >= homNay))
                     .Select(p => p.NhanSu.HoTen).ToList(),
                 x.PhanCong.Where(p => p.NhiemVu == NhiemVu.QuanSinh && (p.DenNgay == null || p.DenNgay >= homNay))
@@ -39,7 +41,8 @@ public class LopHocService(AppDbContext db, NguoiDungHienTai nguoiDung, PhanCong
         await LocTheoQuyen(db.LopHoc.AsNoTracking()).Where(x => x.Id == id)
             .Select(x => new LopHocChiTietDto(x.Id, x.MaLop, x.TenLop, x.Khoi, x.MonHocId, x.MonHoc.TenMon,
                 x.CoSoId, x.CoSo.TenCoSo, x.NamHoc, x.HinhThuc,
-                x.XepLop.Count(h => h.NgayKetThuc == null && h.Loai == LoaiXepLop.HocChinh), x.SiSoToiDa,
+                x.XepLop.Count(h => h.NgayKetThuc == null
+                    && (h.Loai == LoaiXepLop.HocChinh || x.HinhThuc == HinhThucLop.HocDuoi)), x.SiSoToiDa,
                 x.DiemDauVaoTu, x.DiemDauVaoDen, x.DiemChuan, x.DiemQuaKscl, x.DonGia, x.NgayKhaiGiang, x.TrangThai,
                 x.LichHoc.OrderBy(l => l.Thu).ThenBy(l => l.GioBatDau)
                     .Select(l => new LichHocDto(l.Thu, l.GioBatDau, l.GioKetThuc, l.Phong)).ToList(),
@@ -84,6 +87,7 @@ public class LopHocService(AppDbContext db, NguoiDungHienTai nguoiDung, PhanCong
         await GanThongTin(lop, dto);
         db.LopHoc.Add(lop);
         await db.SaveChangesAsync();
+        await buoiHocService.TaoChoLopMoi(lop);
         await giaoDich.CommitAsync();
         return lop.Id;
     }
@@ -96,16 +100,21 @@ public class LopHocService(AppDbContext db, NguoiDungHienTai nguoiDung, PhanCong
         if (lop.TrangThai == TrangThaiLop.DaDong)
             throw new LoiNghiepVu("Lớp đã đóng nên không sửa được.");
 
-        var siSo = await DemHocSinh(id, LoaiXepLop.HocChinh);
+        var siSo = await DemHocSinh(id, lop.HinhThuc == HinhThucLop.HocDuoi ? null : LoaiXepLop.HocChinh);
         if (dto.SiSoToiDa < siSo)
             throw new LoiNghiepVu($"Lớp đang có {siSo} học sinh nên số tối đa không được nhỏ hơn.", "siSoToiDa");
         if (await db.XepLop.AnyAsync(x => x.LopHocId == id && x.NgayBatDau < dto.NgayKhaiGiang))
             throw new LoiNghiepVu("Đã có học sinh vào lớp trước ngày khai giảng mới.", "ngayKhaiGiang");
 
+        var khaiGiangCu = lop.NgayKhaiGiang;
+        var lichCu = lop.LichHoc
+            .Select(x => new LichHoc { Thu = x.Thu, GioBatDau = x.GioBatDau, GioKetThuc = x.GioKetThuc, Phong = x.Phong }).ToList();
         await GanThongTin(lop, dto);
         // Đổi giờ học thì phải xem lại lịch của những người đang phụ trách lớp.
         await phanCongService.KiemTraTrungLichCaLop(lop);
         await db.SaveChangesAsync();
+        if (lop.NgayKhaiGiang != khaiGiangCu || !GiongNhau(lichCu, lop.LichHoc))
+            await buoiHocService.DoiLich(lop, lichCu);
         await giaoDich.CommitAsync();
     }
 
@@ -120,23 +129,14 @@ public class LopHocService(AppDbContext db, NguoiDungHienTai nguoiDung, PhanCong
 
         lop.TrangThai = TrangThaiLop.DaDong;
         phanCongService.KetThucTatCa(lop, NgayGio.HomNay());
+        await buoiHocService.HuyBuoiChuaHoc(id, NgayGio.HomNay());
         await db.SaveChangesAsync();
         await giaoDich.CommitAsync();
     }
 
-    /// <summary>
-    /// Quản lý trung tâm xem mọi lớp; quản lý cơ sở và kế toán xem lớp của cơ sở mình;
-    /// giáo viên, quản sinh chỉ xem lớp được phân công. Người có nhiều vai trò thì xem được tất cả phần đó.
-    /// </summary>
-    private IQueryable<LopHoc> LocTheoQuyen(IQueryable<LopHoc> truyVan)
-    {
-        if (nguoiDung.LaQuanLyTrungTam) return truyVan;
-        var coSo = nguoiDung.CacCoSo(MaVaiTro.QuanLyCoSo, MaVaiTro.KeToan);
-        var nhanSuId = nguoiDung.Id;
-        var homNay = NgayGio.HomNay();
-        return truyVan.Where(x => coSo.Contains(x.CoSoId)
-            || x.PhanCong.Any(p => p.NhanSuId == nhanSuId && (p.DenNgay == null || p.DenNgay >= homNay)));
-    }
+    /// <summary>Kế toán cũng xem được thông tin lớp của cơ sở mình để thu học phí.</summary>
+    private IQueryable<LopHoc> LocTheoQuyen(IQueryable<LopHoc> truyVan) =>
+        quyenLop.LocLopDuocXem(truyVan, MaVaiTro.QuanLyCoSo, MaVaiTro.KeToan);
 
     private async Task<LopHoc> LayDeSua(int id)
     {
@@ -153,6 +153,10 @@ public class LopHocService(AppDbContext db, NguoiDungHienTai nguoiDung, PhanCong
 
     private Task<int> DemHocSinh(int lopHocId, LoaiXepLop? loai) =>
         db.XepLop.CountAsync(x => x.LopHocId == lopHocId && x.NgayKetThuc == null && (loai == null || x.Loai == loai));
+
+    private static bool GiongNhau(List<LichHoc> a, List<LichHoc> b) =>
+        a.Count == b.Count && a.All(x => b.Any(y => x.Thu == y.Thu && x.GioBatDau == y.GioBatDau
+            && x.GioKetThuc == y.GioKetThuc && x.Phong == y.Phong));
 
     /// <summary>Kiểm tra và gán các thông tin dùng chung cho thêm và sửa lớp.</summary>
     private async Task GanThongTin(LopHoc lop, LopHocSuaDto dto)

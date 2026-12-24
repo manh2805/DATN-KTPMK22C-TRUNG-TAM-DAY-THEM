@@ -54,9 +54,12 @@ public record LopConChoDto(int Id, string MaLop, string TenLop, HinhThucLop Hinh
     public int ConTrong => SiSoToiDa - SiSo;
 }
 
-/// <summary>NguoiXacNhanDat để trống là chưa đạt, có tên là quản lý cơ sở xếp vào lớp được.</summary>
+/// <summary>
+/// NguoiXacNhanDat để trống là chưa đạt, có tên là quản lý cơ sở xếp vào lớp được.
+/// LopHocDuoi là lớp học đuổi em đang học, để trống là chưa xếp.
+/// </summary>
 public record HocDuoiDto(int XepLopId, int HocSinhId, string MaHs, string HoTen, int LopHocId, string TenLop,
-    DateOnly NgayBatDau, string? NguoiXacNhanDat);
+    DateOnly NgayBatDau, string? NguoiXacNhanDat, string? LopHocDuoi, int DangKyHocId);
 
 /// <summary>Loai cho biết học sinh vào lớp ngay (HocChinh) hay phải học đuổi trước (HocDuoi).</summary>
 public record KetQuaXepLopDto(int XepLopId, LoaiXepLop Loai, string ThongBao);

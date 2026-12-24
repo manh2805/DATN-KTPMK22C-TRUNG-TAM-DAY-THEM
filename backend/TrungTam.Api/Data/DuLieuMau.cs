@@ -10,7 +10,7 @@ namespace TrungTam.Api.Data;
 /// </summary>
 public static class DuLieuMau
 {
-    private const int SoHocSinhMoiCoSo = 100;
+    private const int SoHocSinhMoiCoSo = 170;
 
     private static readonly string[] Ho = ["Nguyễn", "Trần", "Lê", "Phạm", "Hoàng", "Vũ", "Đỗ", "Bùi", "Dương", "Ngô", "Lý", "Hà"];
     private static readonly string[] Dem = ["Văn", "Thị", "Minh", "Đức", "Thu", "Ngọc", "Quang", "Hải", "Thanh", "Gia"];
@@ -67,12 +67,17 @@ public static class DuLieuMau
             var quanLy = TaoNhanSu($"qlcs{so}", coSo, MaVaiTro.QuanLyCoSo);
             TaoNhanSu($"ketoan{so}", coSo, MaVaiTro.KeToan);
 
-            var giaoVien = new[] { MaMonHoc.Toan, "VAN", "ANH", MaMonHoc.Ly, "HOA" }
-                .ToDictionary(m => m, m => TaoNhanSu($"gv.{m.ToLower()}{so}", coSo, MaVaiTro.GiaoVien));
+            // Mỗi môn hai giáo viên: gv.toan1 dạy khối 8, 9; gv.toan1b dạy khối 7.
+            var cacMon = new[] { MaMonHoc.Toan, "VAN", "ANH", MaMonHoc.Ly, "HOA" };
+            var giaoVien = cacMon.ToDictionary(m => m, m => TaoNhanSu($"gv.{m.ToLower()}{so}", coSo, MaVaiTro.GiaoVien));
+            foreach (var m in cacMon)
+                giaoVien[m + "7"] = TaoNhanSu($"gv.{m.ToLower()}{so}b", coSo, MaVaiTro.GiaoVien);
             var quanSinh = new[]
             {
                 TaoNhanSu($"quansinh{so}a", coSo, MaVaiTro.QuanSinh),
                 TaoNhanSu($"quansinh{so}b", coSo, MaVaiTro.QuanSinh),
+                TaoNhanSu($"quansinh{so}c", coSo, MaVaiTro.QuanSinh),
+                TaoNhanSu($"quansinh{so}d", coSo, MaVaiTro.QuanSinh),
                 TaoNhanSu($"gvqs{so}", coSo, MaVaiTro.GiaoVien, MaVaiTro.QuanSinh) // vừa là giáo viên vừa là quản sinh
             };
 
@@ -83,8 +88,9 @@ public static class DuLieuMau
         }
 
         await db.SaveChangesAsync();
+        await DuLieuMauHocTap.Tao(db, faker);
         Console.WriteLine($"Đã tạo {await db.HocSinh.CountAsync()} học sinh, {await db.LopHoc.CountAsync()} lớp, " +
-            $"{await db.NhanSu.CountAsync()} tài khoản.");
+            $"{await db.NhanSu.CountAsync()} tài khoản, {await db.DiemDanh.CountAsync()} lượt điểm danh.");
         Console.WriteLine("Tài khoản dùng thử: quanly, qlcs1, quansinh1a, gv.toan1, gvqs1, ketoan1.");
         Console.WriteLine("Mật khẩu là giá trị đã đặt ở DuLieuMau:MatKhau.");
     }
@@ -93,7 +99,7 @@ public static class DuLieuMau
         Dictionary<string, NhanSu> giaoVien, NhanSu[] quanSinh)
     {
         var homNay = NgayGio.HomNay();
-        var khaiGiang = homNay.AddDays(-100);
+        var khaiGiang = KhaiGiang(homNay);
         var ketQua = new List<LopHoc>();
 
         LopHoc ThemLop(string tenLop, short khoi, string maMon, HinhThucLop hinhThuc, DateOnly ngayKhaiGiang,
@@ -130,20 +136,21 @@ public static class DuLieuMau
             ("A1", MaMonHoc.Toan), ("A2", MaMonHoc.Toan), ("A1", "VAN"), ("A1", "ANH"), ("A1", MaMonHoc.Ly), ("A1", "HOA")
         };
         var thuTu = 0;
-        foreach (var khoi in new short[] { 8, 9 })
+        foreach (var khoi in new short[] { 7, 8, 9 })
             foreach (var (ten, maMon) in danhSach)
             {
                 var gioVao = GioVao[thuTu % 9 / 3];
                 var lich = CapThu[thuTu % 3].Select(thu => TaoLich(thu, gioVao, $"P{thuTu + 1}")).ToList();
-                ThemLop($"{khoi}{ten}", khoi, maMon, HinhThucLop.ChinhKhoa, khaiGiang, giaoVien[maMon], quanSinh[thuTu / 4], lich);
+                var giaoVienLop = giaoVien[khoi == 7 ? maMon + "7" : maMon];
+                ThemLop($"{khoi}{ten}", khoi, maMon, HinhThucLop.ChinhKhoa, khaiGiang, giaoVienLop, quanSinh[thuTu / 4], lich);
                 thuTu++;
             }
 
         // Lớp sắp khai giảng để thử xếp học sinh vào thẳng, lớp tăng cường do người vừa là GV vừa là QS dạy.
         ThemLop("9B1", 9, MaMonHoc.Toan, HinhThucLop.ChinhKhoa, homNay.AddDays(3), giaoVien[MaMonHoc.Toan], null,
-            [TaoLich(8, GioVao[0], "P13")]);
-        ThemLop("TC9", 9, MaMonHoc.Toan, HinhThucLop.TangCuong, khaiGiang, quanSinh[2], null,
-            [TaoLich(8, GioVao[1], "P14")]);
+            [TaoLich(8, GioVao[0], "P19")]);
+        ThemLop("TC9", 9, MaMonHoc.Toan, HinhThucLop.TangCuong, khaiGiang, quanSinh[4], null,
+            [TaoLich(8, GioVao[1], "P20")]);
         return ketQua;
     }
 
@@ -154,8 +161,9 @@ public static class DuLieuMau
         var laHocSinhMoi = thuTu >= SoHocSinhMoiCoSo - 15;
         var laHocDuoi = !laHocSinhMoi && thuTu >= SoHocSinhMoiCoSo - 18;
         var homNay = NgayGio.HomNay();
-        var ngayDangKy = homNay.AddDays(laHocSinhMoi ? -faker.Random.Int(0, 7) : laHocDuoi ? -15 : -faker.Random.Int(105, 160));
-        var khoi = (short)faker.Random.Int(8, 9);
+        var ngayDangKy = homNay.AddDays(laHocSinhMoi ? -faker.Random.Int(0, 7) : laHocDuoi ? -15
+            : KhaiGiang(homNay).DayNumber - homNay.DayNumber - faker.Random.Int(5, 60));
+        var khoi = (short)faker.Random.Int(7, 9);
         var ho = faker.PickRandom(Ho);
 
         var hocSinh = new HocSinh
@@ -208,7 +216,7 @@ public static class DuLieuMau
             hocSinh.DangKyHoc.Add(dangKy);
             if (laHocSinhMoi) continue;
 
-            var ngayVaoLop = laHocDuoi ? homNay.AddDays(-10) : homNay.AddDays(-100);
+            var ngayVaoLop = laHocDuoi ? homNay.AddDays(-10) : KhaiGiang(homNay);
             var tenLop = maMon == MaMonHoc.Toan && dangKy.DiemDauVao < 6 ? $"{khoi}A2" : $"{khoi}A1";
             var lop = lopHoc.First(x => x.TenLop == tenLop && x.MonHoc.MaMon == maMon);
             var loai = laHocDuoi ? LoaiXepLop.HocDuoi : LoaiXepLop.HocChinh;
@@ -222,6 +230,9 @@ public static class DuLieuMau
         }
         return hocSinh;
     }
+
+    /// <summary>Các lớp khai giảng từ đầu tháng trước nữa, nên có hai tháng học trọn vẹn và tháng này.</summary>
+    private static DateOnly KhaiGiang(DateOnly homNay) => NgayGio.DauThang(homNay.Year, homNay.Month).AddMonths(-2);
 
     private static void GhiLichSu(HocSinh hocSinh, TrangThaiHocSinh trangThai, DateOnly ngay, string lyDo, NhanSu nguoiCapNhat)
     {

@@ -7,7 +7,8 @@ using TrungTam.Api.Entities;
 namespace TrungTam.Api.Services;
 
 /// <summary>UC4: nhập điểm thi đầu vào và phân lớp.</summary>
-public class PhanLopService(AppDbContext db, NguoiDungHienTai nguoiDung, HocSinhService hocSinhService)
+public class PhanLopService(AppDbContext db, NguoiDungHienTai nguoiDung, HocSinhService hocSinhService,
+    QuyenLopService quyenLop)
 {
     /// <summary>Lớp chính của môn. Lớp tăng cường, học đuổi chỉ là học thêm nên không tính là đã có lớp.</summary>
     private static readonly HinhThucLop[] LopChinh = [HinhThucLop.ChinhKhoa, HinhThucLop.PhanHoa];
@@ -35,17 +36,17 @@ public class PhanLopService(AppDbContext db, NguoiDungHienTai nguoiDung, HocSinh
         return danhSach.OrderByDescending(x => x.DiemXepLop ?? -1).ThenBy(x => x.HocSinhId).ToList();
     }
 
-    /// <summary>Các lớp đang mở cùng khối, cùng môn và số chỗ còn trống.</summary>
-    public async Task<List<LopConChoDto>> LayLopConCho(LocPhanLopDto loc)
+    /// <summary>Các lớp đang mở cùng khối, cùng môn và số chỗ còn trống. Lớp học đuổi lấy riêng.</summary>
+    public async Task<List<LopConChoDto>> LayLopConCho(LocPhanLopDto loc, bool hocDuoi)
     {
         nguoiDung.KiemTraQuyen(loc.CoSoId, MaVaiTro.QuanLyCoSo);
         var mocHaiTuan = NgayGio.HomNay().AddDays(-QuyDinh.SoNgayDuocVaoThang);
         return await db.LopHoc.AsNoTracking()
             .Where(x => x.CoSoId == loc.CoSoId && x.Khoi == loc.Khoi && x.MonHocId == loc.MonHocId
-                && x.TrangThai == TrangThaiLop.DangMo && x.HinhThuc != HinhThucLop.HocDuoi)
+                && x.TrangThai == TrangThaiLop.DangMo && (x.HinhThuc == HinhThucLop.HocDuoi) == hocDuoi)
             .OrderBy(x => x.TenLop)
             .Select(x => new LopConChoDto(x.Id, x.MaLop, x.TenLop, x.HinhThuc,
-                x.XepLop.Count(h => h.NgayKetThuc == null && h.Loai == LoaiXepLop.HocChinh), x.SiSoToiDa,
+                x.XepLop.Count(h => h.NgayKetThuc == null && (h.Loai == LoaiXepLop.HocChinh || hocDuoi)), x.SiSoToiDa,
                 x.DiemDauVaoTu, x.DiemDauVaoDen, x.NgayKhaiGiang, x.NgayKhaiGiang < mocHaiTuan,
                 x.LichHoc.OrderBy(l => l.Thu).ThenBy(l => l.GioBatDau)
                     .Select(l => new LichHocDto(l.Thu, l.GioBatDau, l.GioKetThuc, l.Phong)).ToList()))
@@ -58,11 +59,13 @@ public class PhanLopService(AppDbContext db, NguoiDungHienTai nguoiDung, HocSinh
         nguoiDung.KiemTraQuyen(loc.CoSoId, MaVaiTro.QuanLyCoSo);
         return await db.XepLop.AsNoTracking()
             .Where(x => x.LopHoc.CoSoId == loc.CoSoId && x.LopHoc.Khoi == loc.Khoi && x.LopHoc.MonHocId == loc.MonHocId
-                && x.Loai == LoaiXepLop.HocDuoi && x.NgayKetThuc == null)
+                && x.Loai == LoaiXepLop.HocDuoi && x.NgayKetThuc == null && LopChinh.Contains(x.LopHoc.HinhThuc))
             .OrderBy(x => x.NgayBatDau).ThenBy(x => x.Id)
             .Select(x => new HocDuoiDto(x.Id, x.DangKyHoc.HocSinhId, x.DangKyHoc.HocSinh.MaHs, x.DangKyHoc.HocSinh.HoTen,
                 x.LopHocId, x.LopHoc.TenLop, x.NgayBatDau,
-                x.NguoiXacNhanDat!.HoTen))
+                x.NguoiXacNhanDat!.HoTen,
+                x.DangKyHoc.XepLop.Where(l => l.NgayKetThuc == null && l.LopHoc.HinhThuc == HinhThucLop.HocDuoi)
+                    .Select(l => l.LopHoc.TenLop).FirstOrDefault(), x.DangKyHocId))
             .ToListAsync();
     }
 
@@ -97,6 +100,16 @@ public class PhanLopService(AppDbContext db, NguoiDungHienTai nguoiDung, HocSinh
             await KiemTraDaThi(dangKy);
         }
 
+        // Lớp học đuổi chỉ nhận em đang phải học đuổi một lớp chính của môn này.
+        var laLopHocDuoi = lop.HinhThuc == HinhThucLop.HocDuoi;
+        if (laLopHocDuoi)
+        {
+            if (!dangKy.XepLop.Any(LaLanHocDuoiCanDat))
+                throw new LoiNghiepVu("Học sinh không cần học đuổi môn này.", "dangKyHocId");
+            if (dangKy.XepLop.Any(x => x.NgayKetThuc == null && x.LopHoc.HinhThuc == HinhThucLop.HocDuoi))
+                throw LoiNghiepVu.XungDot("Học sinh đã có lớp học đuổi ở môn này.");
+        }
+
         // Học sinh từng học chính môn này (chuyển lớp) thì không phải học đuổi.
         var daTungHocChinh = dangKy.XepLop.Any(x => x.Loai == LoaiXepLop.HocChinh && LopChinh.Contains(x.LopHoc.HinhThuc)
             && x.LopHoc.NamHoc == lop.NamHoc);
@@ -106,12 +119,12 @@ public class PhanLopService(AppDbContext db, NguoiDungHienTai nguoiDung, HocSinh
         {
             LopHocId = lop.Id,
             NgayBatDau = dto.NgayBatDau,
-            Loai = phaiHocDuoi ? LoaiXepLop.HocDuoi : LoaiXepLop.HocChinh
+            Loai = phaiHocDuoi || laLopHocDuoi ? LoaiXepLop.HocDuoi : LoaiXepLop.HocChinh
         };
         if (!phaiHocDuoi)
         {
             await KiemTraConCho(lop);
-            ChuyenSangDangHoc(hocSinh, dto.NgayBatDau, lop);
+            if (!laLopHocDuoi) ChuyenSangDangHoc(hocSinh, dto.NgayBatDau, lop);
         }
         dangKy.XepLop.Add(xepLop);
         await db.SaveChangesAsync();
@@ -128,9 +141,7 @@ public class PhanLopService(AppDbContext db, NguoiDungHienTai nguoiDung, HocSinh
     /// </summary>
     public async Task XacNhanDat(int lopHocId, int xepLopId)
     {
-        var homNay = NgayGio.HomNay();
-        if (!await db.PhanCong.AnyAsync(x => x.LopHocId == lopHocId && x.NhanSuId == nguoiDung.Id
-                && x.TuNgay <= homNay && (x.DenNgay == null || x.DenNgay >= homNay)))
+        if (!await quyenLop.LaNguoiPhuTrach(lopHocId, NgayGio.HomNay()))
             throw LoiNghiepVu.KhongCoQuyen("Bạn không phụ trách lớp này.");
 
         var hocDuoi = await db.XepLop.FirstOrDefaultAsync(x => x.Id == xepLopId && x.LopHocId == lopHocId)
@@ -140,7 +151,10 @@ public class PhanLopService(AppDbContext db, NguoiDungHienTai nguoiDung, HocSinh
         if (hocDuoi.NguoiXacNhanDatId != null)
             throw LoiNghiepVu.XungDot("Học sinh đã được xác nhận đạt rồi.");
 
-        hocDuoi.NguoiXacNhanDatId = nguoiDung.Id;
+        // Em học ở lớp học đuổi thì ghi đạt cho cả lần chờ vào lớp chính, và ngược lại.
+        var cacDong = await db.XepLop.Where(x => x.DangKyHocId == hocDuoi.DangKyHocId && x.Loai == LoaiXepLop.HocDuoi
+            && x.NgayKetThuc == null).ToListAsync();
+        cacDong.ForEach(x => x.NguoiXacNhanDatId = nguoiDung.Id);
         await db.SaveChangesAsync();
     }
 
@@ -157,6 +171,8 @@ public class PhanLopService(AppDbContext db, NguoiDungHienTai nguoiDung, HocSinh
 
         if (lanCu.NgayKetThuc != null)
             throw LoiNghiepVu.XungDot("Học sinh đã rời lớp này rồi.");
+        if (lanCu.LopHoc.HinhThuc == HinhThucLop.HocDuoi)
+            throw new LoiNghiepVu("Đây là lớp học đuổi. Hãy chuyển từ dòng của lớp chính mà học sinh đang chờ vào.");
         if (lanCu.Loai == LoaiXepLop.HocDuoi && lanCu.NguoiXacNhanDatId == null)
             throw new LoiNghiepVu("Học sinh chưa được giáo viên hoặc quản sinh xác nhận học đuổi đạt.");
         if (LopChinh.Contains(lanCu.LopHoc.HinhThuc) != LopChinh.Contains(lopMoi.HinhThuc))
@@ -168,7 +184,10 @@ public class PhanLopService(AppDbContext db, NguoiDungHienTai nguoiDung, HocSinh
 
         if (lanCu.Loai == LoaiXepLop.HocDuoi || lanCu.LopHocId != lopMoi.Id)
             lanCu.NgayKetThuc = dto.NgayChuyen.AddDays(-1);
+        KetThucLopHocDuoi(dangKy, dto.NgayChuyen.AddDays(-1));
         KiemTraXepDuoc(dangKy, lopMoi, dto.NgayChuyen, "ngayChuyen");
+        if (lopMoi.HinhThuc == HinhThucLop.HocDuoi)
+            throw new LoiNghiepVu("Hãy chọn lớp chính.", "lopHocId");
         await KiemTraConCho(lopMoi);
         // Lưu trước để dòng cũ kết thúc rồi mới thêm dòng mới, vì hai dòng có thể cùng một lớp.
         await db.SaveChangesAsync();
@@ -188,8 +207,25 @@ public class PhanLopService(AppDbContext db, NguoiDungHienTai nguoiDung, HocSinh
         if (xepLop.NgayKetThuc != null)
             throw new LoiNghiepVu("Học sinh đã rời lớp này rồi.");
         hocSinhService.KetThucXepLop(xepLop, ngay);
+        if (LopChinh.Contains(xepLop.LopHoc.HinhThuc)) KetThucLopHocDuoi(xepLop.DangKyHoc, ngay);
         hocSinhService.ChuyenVeChoXepLopNeuHetLop(xepLop.DangKyHoc.HocSinh, ngay, "Rời lớp, chờ xếp lớp khác");
         await db.SaveChangesAsync();
+    }
+
+    /// <summary>Lần xếp lớp đang chờ học đuổi đạt để vào một lớp chính.</summary>
+    private static bool LaLanHocDuoiCanDat(XepLop x) => x.Loai == LoaiXepLop.HocDuoi && x.NgayKetThuc == null
+        && x.NguoiXacNhanDatId == null && LopChinh.Contains(x.LopHoc.HinhThuc);
+
+    /// <summary>Vào lớp chính hoặc bỏ lớp chính thì thôi học ở lớp học đuổi.</summary>
+    private void KetThucLopHocDuoi(DangKyHoc dangKy, DateOnly ngay)
+    {
+        foreach (var x in dangKy.XepLop.Where(x => x.NgayKetThuc == null && x.LopHoc.HinhThuc == HinhThucLop.HocDuoi).ToList())
+        {
+            if (x.NgayBatDau > ngay)
+                db.XepLop.Remove(x); // chưa học buổi nào
+            else
+                x.NgayKetThuc = ngay;
+        }
     }
 
     /// <summary>
@@ -212,8 +248,6 @@ public class PhanLopService(AppDbContext db, NguoiDungHienTai nguoiDung, HocSinh
             throw new LoiNghiepVu("Lớp phải cùng cơ sở, cùng khối và cùng môn với học sinh.", "lopHocId");
         if (lop.TrangThai == TrangThaiLop.DaDong)
             throw new LoiNghiepVu("Lớp đã đóng.", "lopHocId");
-        if (lop.HinhThuc == HinhThucLop.HocDuoi)
-            throw new LoiNghiepVu("Hãy chọn lớp chính, hệ thống tự ghi học đuổi nếu lớp đã học hơn 2 tuần.", "lopHocId");
         if (ngayBatDau < lop.NgayKhaiGiang)
             throw new LoiNghiepVu($"Lớp khai giảng ngày {lop.NgayKhaiGiang:dd/MM/yyyy}, hãy chọn ngày từ hôm đó trở đi.", truongNgay);
 
@@ -227,8 +261,8 @@ public class PhanLopService(AppDbContext db, NguoiDungHienTai nguoiDung, HocSinh
 
     private async Task KiemTraConCho(LopHoc lop)
     {
-        var siSo = await db.XepLop.CountAsync(x =>
-            x.LopHocId == lop.Id && x.NgayKetThuc == null && x.Loai == LoaiXepLop.HocChinh);
+        var siSo = await db.XepLop.CountAsync(x => x.LopHocId == lop.Id && x.NgayKetThuc == null
+            && (x.Loai == LoaiXepLop.HocChinh || lop.HinhThuc == HinhThucLop.HocDuoi));
         if (siSo >= lop.SiSoToiDa)
             throw LoiNghiepVu.XungDot($"Lớp {lop.TenLop} đã đủ {lop.SiSoToiDa} học sinh, hãy chọn lớp khác.", "lopHocId");
     }
@@ -263,7 +297,7 @@ public class PhanLopService(AppDbContext db, NguoiDungHienTai nguoiDung, HocSinh
         var xepLop = await db.XepLop
             .Include(x => x.LopHoc)
             .Include(x => x.DangKyHoc).ThenInclude(x => x.HocSinh)
-                .ThenInclude(x => x.DangKyHoc).ThenInclude(x => x.XepLop)
+                .ThenInclude(x => x.DangKyHoc).ThenInclude(x => x.XepLop).ThenInclude(x => x.LopHoc)
             .AsSplitQuery()
             .FirstOrDefaultAsync(x => x.Id == id)
             ?? throw LoiNghiepVu.KhongTimThay("Không tìm thấy lần xếp lớp này.");

@@ -24,6 +24,54 @@ namespace TrungTam.Api.Data.Migrations
 
             modelBuilder.HasSequence<int>("ma_hs_seq");
 
+            modelBuilder.Entity("TrungTam.Api.Entities.BaiKscl", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ChuongId")
+                        .HasColumnType("integer")
+                        .HasColumnName("chuong_id");
+
+                    b.Property<decimal>("DiemQua")
+                        .HasPrecision(4, 2)
+                        .HasColumnType("numeric(4,2)")
+                        .HasColumnName("diem_qua");
+
+                    b.Property<short>("LanThi")
+                        .HasColumnType("smallint")
+                        .HasColumnName("lan_thi");
+
+                    b.Property<int>("LopHocId")
+                        .HasColumnType("integer")
+                        .HasColumnName("lop_hoc_id");
+
+                    b.Property<DateOnly>("NgayThi")
+                        .HasColumnType("date")
+                        .HasColumnName("ngay_thi");
+
+                    b.HasKey("Id")
+                        .HasName("pk_bai_kscl");
+
+                    b.HasIndex("ChuongId")
+                        .HasDatabaseName("ix_bai_kscl_chuong_id");
+
+                    b.HasIndex("LopHocId", "ChuongId", "LanThi")
+                        .IsUnique()
+                        .HasDatabaseName("ix_bai_kscl_lop_hoc_id_chuong_id_lan_thi");
+
+                    b.ToTable("bai_kscl", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_bai_kscl_diem_qua", "diem_qua BETWEEN 0 AND 10");
+
+                            t.HasCheckConstraint("ck_bai_kscl_lan_thi", "lan_thi >= 1");
+                        });
+                });
+
             modelBuilder.Entity("TrungTam.Api.Entities.BangGia", b =>
                 {
                     b.Property<int>("Id")
@@ -140,6 +188,223 @@ namespace TrungTam.Api.Data.Migrations
                             DonGia = 1000000m,
                             LoaiPhi = "DatCoc",
                             SiSoTu = (short)1
+                        });
+                });
+
+            modelBuilder.Entity("TrungTam.Api.Entities.BuoiHoc", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("CoKiemTra")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("co_kiem_tra");
+
+                    b.Property<TimeOnly>("GioBatDau")
+                        .HasColumnType("time without time zone")
+                        .HasColumnName("gio_bat_dau");
+
+                    b.Property<TimeOnly>("GioKetThuc")
+                        .HasColumnType("time without time zone")
+                        .HasColumnName("gio_ket_thuc");
+
+                    b.Property<int>("LopHocId")
+                        .HasColumnType("integer")
+                        .HasColumnName("lop_hoc_id");
+
+                    b.Property<DateOnly>("Ngay")
+                        .HasColumnType("date")
+                        .HasColumnName("ngay");
+
+                    b.Property<string>("Phong")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("phong");
+
+                    b.Property<string>("TrangThai")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("ChuaHoc")
+                        .HasColumnName("trang_thai");
+
+                    b.HasKey("Id")
+                        .HasName("pk_buoi_hoc");
+
+                    b.HasIndex("LopHocId", "Ngay", "GioBatDau")
+                        .IsUnique()
+                        .HasDatabaseName("ix_buoi_hoc_lop_hoc_id_ngay_gio_bat_dau");
+
+                    b.ToTable("buoi_hoc", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_buoi_hoc_gio", "gio_ket_thuc > gio_bat_dau");
+
+                            t.HasCheckConstraint("ck_buoi_hoc_trang_thai", "trang_thai IN ('ChuaHoc', 'DaHoc', 'DaHuy')");
+                        });
+                });
+
+            modelBuilder.Entity("TrungTam.Api.Entities.ChiTietSoHocTap", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal?>("DiemTrungBinh")
+                        .HasPrecision(4, 2)
+                        .HasColumnType("numeric(4,2)")
+                        .HasColumnName("diem_trung_binh");
+
+                    b.Property<string>("GiaiPhap")
+                        .HasColumnType("text")
+                        .HasColumnName("giai_phap");
+
+                    b.Property<int>("HocSinhId")
+                        .HasColumnType("integer")
+                        .HasColumnName("hoc_sinh_id");
+
+                    b.Property<string>("LyDoKhongLienLac")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("ly_do_khong_lien_lac");
+
+                    b.Property<string>("MucQuanTam")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("muc_quan_tam");
+
+                    b.Property<string>("MucTiepThu")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("muc_tiep_thu");
+
+                    b.Property<DateOnly?>("NgayTraoDoi")
+                        .HasColumnType("date")
+                        .HasColumnName("ngay_trao_doi");
+
+                    b.Property<string>("NguoiTraoDoi")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("nguoi_trao_doi");
+
+                    b.Property<string>("NhanXet")
+                        .HasColumnType("text")
+                        .HasColumnName("nhan_xet");
+
+                    b.Property<string>("NoiDungTraoDoi")
+                        .HasColumnType("text")
+                        .HasColumnName("noi_dung_trao_doi");
+
+                    b.Property<short>("SoBuoiNghi")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("smallint")
+                        .HasDefaultValue((short)0)
+                        .HasColumnName("so_buoi_nghi");
+
+                    b.Property<int>("SoHocTapId")
+                        .HasColumnType("integer")
+                        .HasColumnName("so_hoc_tap_id");
+
+                    b.Property<short>("SoLoi")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("smallint")
+                        .HasDefaultValue((short)0)
+                        .HasColumnName("so_loi");
+
+                    b.Property<short>("SoLoiDacBiet")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("smallint")
+                        .HasDefaultValue((short)0)
+                        .HasColumnName("so_loi_dac_biet");
+
+                    b.Property<bool>("TangCuong")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("tang_cuong");
+
+                    b.Property<short?>("XepHang")
+                        .HasColumnType("smallint")
+                        .HasColumnName("xep_hang");
+
+                    b.Property<string>("YKienPhuHuynh")
+                        .HasColumnType("text")
+                        .HasColumnName("y_kien_phu_huynh");
+
+                    b.HasKey("Id")
+                        .HasName("pk_chi_tiet_so_hoc_tap");
+
+                    b.HasIndex("HocSinhId")
+                        .HasDatabaseName("ix_chi_tiet_so_hoc_tap_hoc_sinh_id");
+
+                    b.HasIndex("SoHocTapId", "HocSinhId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_chi_tiet_so_hoc_tap_so_hoc_tap_id_hoc_sinh_id");
+
+                    b.ToTable("chi_tiet_so_hoc_tap", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_chi_tiet_so_hoc_tap_diem", "diem_trung_binh BETWEEN 0 AND 10");
+
+                            t.HasCheckConstraint("ck_chi_tiet_so_hoc_tap_loi", "so_loi >= 0");
+
+                            t.HasCheckConstraint("ck_chi_tiet_so_hoc_tap_loi_dac_biet", "so_loi_dac_biet >= 0");
+
+                            t.HasCheckConstraint("ck_chi_tiet_so_hoc_tap_muc_quan_tam", "muc_quan_tam IN ('RatQuanTam', 'CoQuanTam', 'BinhThuong', 'KhongQuanTam')");
+
+                            t.HasCheckConstraint("ck_chi_tiet_so_hoc_tap_muc_tiep_thu", "muc_tiep_thu IN ('RatCham', 'Cham', 'BinhThuong', 'Nhanh')");
+
+                            t.HasCheckConstraint("ck_chi_tiet_so_hoc_tap_nghi", "so_buoi_nghi >= 0");
+
+                            t.HasCheckConstraint("ck_chi_tiet_so_hoc_tap_xep_hang", "xep_hang >= 1");
+                        });
+                });
+
+            modelBuilder.Entity("TrungTam.Api.Entities.Chuong", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<short>("Khoi")
+                        .HasColumnType("smallint")
+                        .HasColumnName("khoi");
+
+                    b.Property<int>("MonHocId")
+                        .HasColumnType("integer")
+                        .HasColumnName("mon_hoc_id");
+
+                    b.Property<string>("TenChuong")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("ten_chuong");
+
+                    b.Property<short>("ThuTu")
+                        .HasColumnType("smallint")
+                        .HasColumnName("thu_tu");
+
+                    b.HasKey("Id")
+                        .HasName("pk_chuong");
+
+                    b.HasIndex("MonHocId", "Khoi", "ThuTu")
+                        .IsUnique()
+                        .HasDatabaseName("ix_chuong_mon_hoc_id_khoi_thu_tu");
+
+                    b.ToTable("chuong", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_chuong_khoi", "khoi BETWEEN 1 AND 12");
                         });
                 });
 
@@ -303,6 +568,101 @@ namespace TrungTam.Api.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("TrungTam.Api.Entities.DiemDanh", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BuoiHocId")
+                        .HasColumnType("integer")
+                        .HasColumnName("buoi_hoc_id");
+
+                    b.Property<int>("HocSinhId")
+                        .HasColumnType("integer")
+                        .HasColumnName("hoc_sinh_id");
+
+                    b.Property<string>("LyDoNghi")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("ly_do_nghi");
+
+                    b.Property<DateOnly?>("NgayHocBu")
+                        .HasColumnType("date")
+                        .HasColumnName("ngay_hoc_bu");
+
+                    b.Property<int?>("NguoiDayBuId")
+                        .HasColumnType("integer")
+                        .HasColumnName("nguoi_day_bu_id");
+
+                    b.Property<string>("TrangThai")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("trang_thai");
+
+                    b.HasKey("Id")
+                        .HasName("pk_diem_danh");
+
+                    b.HasIndex("HocSinhId")
+                        .HasDatabaseName("ix_diem_danh_hoc_sinh_id");
+
+                    b.HasIndex("NguoiDayBuId")
+                        .HasDatabaseName("ix_diem_danh_nguoi_day_bu_id");
+
+                    b.HasIndex("BuoiHocId", "HocSinhId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_diem_danh_buoi_hoc_id_hoc_sinh_id");
+
+                    b.ToTable("diem_danh", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_diem_danh_hoc_bu", "trang_thai <> 'HocBu' OR nguoi_day_bu_id IS NOT NULL");
+
+                            t.HasCheckConstraint("ck_diem_danh_trang_thai", "trang_thai IN ('CoMat', 'Nghi', 'HocBu')");
+                        });
+                });
+
+            modelBuilder.Entity("TrungTam.Api.Entities.DiemKscl", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BaiKsclId")
+                        .HasColumnType("integer")
+                        .HasColumnName("bai_kscl_id");
+
+                    b.Property<decimal?>("Diem")
+                        .HasPrecision(4, 2)
+                        .HasColumnType("numeric(4,2)")
+                        .HasColumnName("diem");
+
+                    b.Property<int>("HocSinhId")
+                        .HasColumnType("integer")
+                        .HasColumnName("hoc_sinh_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_diem_kscl");
+
+                    b.HasIndex("HocSinhId")
+                        .HasDatabaseName("ix_diem_kscl_hoc_sinh_id");
+
+                    b.HasIndex("BaiKsclId", "HocSinhId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_diem_kscl_bai_kscl_id_hoc_sinh_id");
+
+                    b.ToTable("diem_kscl", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_diem_kscl_diem", "diem BETWEEN 0 AND 10");
+                        });
+                });
+
             modelBuilder.Entity("TrungTam.Api.Entities.HocSinh", b =>
                 {
                     b.Property<int>("Id")
@@ -410,6 +770,58 @@ namespace TrungTam.Api.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("TrungTam.Api.Entities.KetQuaBuoiHoc", b =>
+                {
+                    b.Property<int>("DiemDanhId")
+                        .HasColumnType("integer")
+                        .HasColumnName("diem_danh_id");
+
+                    b.Property<decimal?>("DiemKiemTra")
+                        .HasPrecision(4, 2)
+                        .HasColumnType("numeric(4,2)")
+                        .HasColumnName("diem_kiem_tra");
+
+                    b.Property<string>("GhiChu")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("ghi_chu");
+
+                    b.Property<string>("GioVe")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("gio_ve");
+
+                    b.Property<bool>("KhongKiemTra")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("khong_kiem_tra");
+
+                    b.Property<string>("NguoiTraoDoi")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("nguoi_trao_doi");
+
+                    b.Property<string>("YThuc")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("y_thuc");
+
+                    b.HasKey("DiemDanhId")
+                        .HasName("pk_ket_qua_buoi_hoc");
+
+                    b.ToTable("ket_qua_buoi_hoc", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_ket_qua_buoi_hoc_diem", "diem_kiem_tra BETWEEN 0 AND 10");
+
+                            t.HasCheckConstraint("ck_ket_qua_buoi_hoc_gio_ve", "gio_ve IN ('DungGio', 'GiuLai', 'TangCuong')");
+
+                            t.HasCheckConstraint("ck_ket_qua_buoi_hoc_khong_kiem_tra", "NOT khong_kiem_tra OR diem_kiem_tra IS NULL");
+
+                            t.HasCheckConstraint("ck_ket_qua_buoi_hoc_y_thuc", "y_thuc IN ('Tot', 'BinhThuong', 'ChuaTot')");
+                        });
+                });
+
             modelBuilder.Entity("TrungTam.Api.Entities.LichHoc", b =>
                 {
                     b.Property<int>("Id")
@@ -507,6 +919,148 @@ namespace TrungTam.Api.Data.Migrations
                         {
                             t.HasCheckConstraint("ck_lich_su_trang_thai_trang_thai", "trang_thai IN ('ChoXepLop', 'DangHoc', 'TamNghi', 'DinhChi', 'NghiHan', 'ChuyenCoSo')");
                         });
+                });
+
+            modelBuilder.Entity("TrungTam.Api.Entities.LoaiLoi", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("LaLoiDacBiet")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("la_loi_dac_biet");
+
+                    b.Property<string>("MaLoi")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("ma_loi");
+
+                    b.Property<string>("TenLoi")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("ten_loi");
+
+                    b.HasKey("Id")
+                        .HasName("pk_loai_loi");
+
+                    b.HasIndex("MaLoi")
+                        .IsUnique()
+                        .HasDatabaseName("ix_loai_loi_ma_loi");
+
+                    b.ToTable("loai_loi", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            LaLoiDacBiet = true,
+                            MaLoi = "KHONG_BTVN",
+                            TenLoi = "Không làm bài tập về nhà"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            LaLoiDacBiet = false,
+                            MaLoi = "BTVN30",
+                            TenLoi = "Bài tập về nhà ≤ 30%"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            LaLoiDacBiet = false,
+                            MaLoi = "BTVN50",
+                            TenLoi = "Bài tập về nhà ≤ 50%"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            LaLoiDacBiet = false,
+                            MaLoi = "BTVN70",
+                            TenLoi = "Bài tập về nhà ≤ 70%"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            LaLoiDacBiet = true,
+                            MaLoi = "THIEU_KY_BTVN",
+                            TenLoi = "Thiếu xác nhận bài tập về nhà"
+                        },
+                        new
+                        {
+                            Id = 6,
+                            LaLoiDacBiet = true,
+                            MaLoi = "THIEU_KY_BKT",
+                            TenLoi = "Thiếu xác nhận bài kiểm tra"
+                        },
+                        new
+                        {
+                            Id = 7,
+                            LaLoiDacBiet = true,
+                            MaLoi = "BKT3",
+                            TenLoi = "Bài kiểm tra ≤ 3 (cấp 2, cấp 3)"
+                        },
+                        new
+                        {
+                            Id = 8,
+                            LaLoiDacBiet = true,
+                            MaLoi = "BKT6",
+                            TenLoi = "Bài kiểm tra ≤ 6 (tiểu học)"
+                        },
+                        new
+                        {
+                            Id = 9,
+                            LaLoiDacBiet = false,
+                            MaLoi = "KHONG_LT",
+                            TenLoi = "Không học lý thuyết"
+                        },
+                        new
+                        {
+                            Id = 10,
+                            LaLoiDacBiet = false,
+                            MaLoi = "KHONG_BTBS",
+                            TenLoi = "Không làm BTBS"
+                        },
+                        new
+                        {
+                            Id = 11,
+                            LaLoiDacBiet = false,
+                            MaLoi = "KHONG_BTC",
+                            TenLoi = "Không làm BTC"
+                        },
+                        new
+                        {
+                            Id = 12,
+                            LaLoiDacBiet = false,
+                            MaLoi = "TU_MOI",
+                            TenLoi = "Không đạt từ mới"
+                        });
+                });
+
+            modelBuilder.Entity("TrungTam.Api.Entities.LoiBuoiHoc", b =>
+                {
+                    b.Property<int>("DiemDanhId")
+                        .HasColumnType("integer")
+                        .HasColumnName("diem_danh_id");
+
+                    b.Property<int>("LoaiLoiId")
+                        .HasColumnType("integer")
+                        .HasColumnName("loai_loi_id");
+
+                    b.HasKey("DiemDanhId", "LoaiLoiId")
+                        .HasName("pk_loi_buoi_hoc");
+
+                    b.HasIndex("LoaiLoiId")
+                        .HasDatabaseName("ix_loi_buoi_hoc_loai_loi_id");
+
+                    b.ToTable("loi_buoi_hoc", (string)null);
                 });
 
             modelBuilder.Entity("TrungTam.Api.Entities.LopHoc", b =>
@@ -933,6 +1487,65 @@ namespace TrungTam.Api.Data.Migrations
                     b.ToTable("phu_huynh", (string)null);
                 });
 
+            modelBuilder.Entity("TrungTam.Api.Entities.SoHocTap", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("LopHocId")
+                        .HasColumnType("integer")
+                        .HasColumnName("lop_hoc_id");
+
+                    b.Property<short>("Nam")
+                        .HasColumnType("smallint")
+                        .HasColumnName("nam");
+
+                    b.Property<DateTime?>("NgayChot")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ngay_chot");
+
+                    b.Property<int?>("NguoiChotId")
+                        .HasColumnType("integer")
+                        .HasColumnName("nguoi_chot_id");
+
+                    b.Property<short>("Thang")
+                        .HasColumnType("smallint")
+                        .HasColumnName("thang");
+
+                    b.Property<string>("TrangThai")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("DangLap")
+                        .HasColumnName("trang_thai");
+
+                    b.HasKey("Id")
+                        .HasName("pk_so_hoc_tap");
+
+                    b.HasIndex("NguoiChotId")
+                        .HasDatabaseName("ix_so_hoc_tap_nguoi_chot_id");
+
+                    b.HasIndex("LopHocId", "Thang", "Nam")
+                        .IsUnique()
+                        .HasDatabaseName("ix_so_hoc_tap_lop_hoc_id_thang_nam");
+
+                    b.ToTable("so_hoc_tap", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_so_hoc_tap_chot", "trang_thai <> 'DaChot' OR (nguoi_chot_id IS NOT NULL AND ngay_chot IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_so_hoc_tap_nam", "nam BETWEEN 2020 AND 2100");
+
+                            t.HasCheckConstraint("ck_so_hoc_tap_thang", "thang BETWEEN 1 AND 12");
+
+                            t.HasCheckConstraint("ck_so_hoc_tap_trang_thai", "trang_thai IN ('DangLap', 'DaChot')");
+                        });
+                });
+
             modelBuilder.Entity("TrungTam.Api.Entities.VaiTro", b =>
                 {
                     b.Property<int>("Id")
@@ -1058,6 +1671,72 @@ namespace TrungTam.Api.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("TrungTam.Api.Entities.BaiKscl", b =>
+                {
+                    b.HasOne("TrungTam.Api.Entities.Chuong", "Chuong")
+                        .WithMany()
+                        .HasForeignKey("ChuongId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_bai_kscl_chuong_chuong_id");
+
+                    b.HasOne("TrungTam.Api.Entities.LopHoc", "LopHoc")
+                        .WithMany()
+                        .HasForeignKey("LopHocId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_bai_kscl_lop_hoc_lop_hoc_id");
+
+                    b.Navigation("Chuong");
+
+                    b.Navigation("LopHoc");
+                });
+
+            modelBuilder.Entity("TrungTam.Api.Entities.BuoiHoc", b =>
+                {
+                    b.HasOne("TrungTam.Api.Entities.LopHoc", "LopHoc")
+                        .WithMany()
+                        .HasForeignKey("LopHocId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_buoi_hoc_lop_hoc_lop_hoc_id");
+
+                    b.Navigation("LopHoc");
+                });
+
+            modelBuilder.Entity("TrungTam.Api.Entities.ChiTietSoHocTap", b =>
+                {
+                    b.HasOne("TrungTam.Api.Entities.HocSinh", "HocSinh")
+                        .WithMany()
+                        .HasForeignKey("HocSinhId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_chi_tiet_so_hoc_tap_hoc_sinh_hoc_sinh_id");
+
+                    b.HasOne("TrungTam.Api.Entities.SoHocTap", "SoHocTap")
+                        .WithMany("ChiTiet")
+                        .HasForeignKey("SoHocTapId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_chi_tiet_so_hoc_tap_so_hoc_tap_so_hoc_tap_id");
+
+                    b.Navigation("HocSinh");
+
+                    b.Navigation("SoHocTap");
+                });
+
+            modelBuilder.Entity("TrungTam.Api.Entities.Chuong", b =>
+                {
+                    b.HasOne("TrungTam.Api.Entities.MonHoc", "MonHoc")
+                        .WithMany()
+                        .HasForeignKey("MonHocId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_chuong_mon_hoc_mon_hoc_id");
+
+                    b.Navigation("MonHoc");
+                });
+
             modelBuilder.Entity("TrungTam.Api.Entities.DangKyHoc", b =>
                 {
                     b.HasOne("TrungTam.Api.Entities.HocSinh", "HocSinh")
@@ -1100,6 +1779,56 @@ namespace TrungTam.Api.Data.Migrations
                     b.Navigation("NguoiThu");
                 });
 
+            modelBuilder.Entity("TrungTam.Api.Entities.DiemDanh", b =>
+                {
+                    b.HasOne("TrungTam.Api.Entities.BuoiHoc", "BuoiHoc")
+                        .WithMany("DiemDanh")
+                        .HasForeignKey("BuoiHocId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_diem_danh_buoi_hoc_buoi_hoc_id");
+
+                    b.HasOne("TrungTam.Api.Entities.HocSinh", "HocSinh")
+                        .WithMany()
+                        .HasForeignKey("HocSinhId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_diem_danh_hoc_sinh_hoc_sinh_id");
+
+                    b.HasOne("TrungTam.Api.Entities.NhanSu", "NguoiDayBu")
+                        .WithMany()
+                        .HasForeignKey("NguoiDayBuId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_diem_danh_nhan_su_nguoi_day_bu_id");
+
+                    b.Navigation("BuoiHoc");
+
+                    b.Navigation("HocSinh");
+
+                    b.Navigation("NguoiDayBu");
+                });
+
+            modelBuilder.Entity("TrungTam.Api.Entities.DiemKscl", b =>
+                {
+                    b.HasOne("TrungTam.Api.Entities.BaiKscl", "BaiKscl")
+                        .WithMany("Diem")
+                        .HasForeignKey("BaiKsclId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_diem_kscl_bai_kscl_bai_kscl_id");
+
+                    b.HasOne("TrungTam.Api.Entities.HocSinh", "HocSinh")
+                        .WithMany()
+                        .HasForeignKey("HocSinhId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_diem_kscl_hoc_sinh_hoc_sinh_id");
+
+                    b.Navigation("BaiKscl");
+
+                    b.Navigation("HocSinh");
+                });
+
             modelBuilder.Entity("TrungTam.Api.Entities.HocSinh", b =>
                 {
                     b.HasOne("TrungTam.Api.Entities.CoSo", "CoSo")
@@ -1131,6 +1860,18 @@ namespace TrungTam.Api.Data.Migrations
                     b.Navigation("HocSinh");
 
                     b.Navigation("PhuHuynh");
+                });
+
+            modelBuilder.Entity("TrungTam.Api.Entities.KetQuaBuoiHoc", b =>
+                {
+                    b.HasOne("TrungTam.Api.Entities.DiemDanh", "DiemDanh")
+                        .WithOne("KetQua")
+                        .HasForeignKey("TrungTam.Api.Entities.KetQuaBuoiHoc", "DiemDanhId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_ket_qua_buoi_hoc_diem_danh_diem_danh_id");
+
+                    b.Navigation("DiemDanh");
                 });
 
             modelBuilder.Entity("TrungTam.Api.Entities.LichHoc", b =>
@@ -1173,6 +1914,27 @@ namespace TrungTam.Api.Data.Migrations
                     b.Navigation("HocSinh");
 
                     b.Navigation("NguoiCapNhat");
+                });
+
+            modelBuilder.Entity("TrungTam.Api.Entities.LoiBuoiHoc", b =>
+                {
+                    b.HasOne("TrungTam.Api.Entities.DiemDanh", "DiemDanh")
+                        .WithMany("Loi")
+                        .HasForeignKey("DiemDanhId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_loi_buoi_hoc_diem_danh_diem_danh_id");
+
+                    b.HasOne("TrungTam.Api.Entities.LoaiLoi", "LoaiLoi")
+                        .WithMany()
+                        .HasForeignKey("LoaiLoiId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_loi_buoi_hoc_loai_loi_loai_loi_id");
+
+                    b.Navigation("DiemDanh");
+
+                    b.Navigation("LoaiLoi");
                 });
 
             modelBuilder.Entity("TrungTam.Api.Entities.LopHoc", b =>
@@ -1257,6 +2019,26 @@ namespace TrungTam.Api.Data.Migrations
                     b.Navigation("NhanSu");
                 });
 
+            modelBuilder.Entity("TrungTam.Api.Entities.SoHocTap", b =>
+                {
+                    b.HasOne("TrungTam.Api.Entities.LopHoc", "LopHoc")
+                        .WithMany()
+                        .HasForeignKey("LopHocId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_so_hoc_tap_lop_hoc_lop_hoc_id");
+
+                    b.HasOne("TrungTam.Api.Entities.NhanSu", "NguoiChot")
+                        .WithMany()
+                        .HasForeignKey("NguoiChotId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_so_hoc_tap_nhan_su_nguoi_chot_id");
+
+                    b.Navigation("LopHoc");
+
+                    b.Navigation("NguoiChot");
+                });
+
             modelBuilder.Entity("TrungTam.Api.Entities.XepLop", b =>
                 {
                     b.HasOne("TrungTam.Api.Entities.DangKyHoc", "DangKyHoc")
@@ -1286,9 +2068,26 @@ namespace TrungTam.Api.Data.Migrations
                     b.Navigation("NguoiXacNhanDat");
                 });
 
+            modelBuilder.Entity("TrungTam.Api.Entities.BaiKscl", b =>
+                {
+                    b.Navigation("Diem");
+                });
+
+            modelBuilder.Entity("TrungTam.Api.Entities.BuoiHoc", b =>
+                {
+                    b.Navigation("DiemDanh");
+                });
+
             modelBuilder.Entity("TrungTam.Api.Entities.DangKyHoc", b =>
                 {
                     b.Navigation("XepLop");
+                });
+
+            modelBuilder.Entity("TrungTam.Api.Entities.DiemDanh", b =>
+                {
+                    b.Navigation("KetQua");
+
+                    b.Navigation("Loi");
                 });
 
             modelBuilder.Entity("TrungTam.Api.Entities.HocSinh", b =>
@@ -1316,6 +2115,11 @@ namespace TrungTam.Api.Data.Migrations
                     b.Navigation("PhanCong");
 
                     b.Navigation("VaiTro");
+                });
+
+            modelBuilder.Entity("TrungTam.Api.Entities.SoHocTap", b =>
+                {
+                    b.Navigation("ChiTiet");
                 });
 #pragma warning restore 612, 618
         }

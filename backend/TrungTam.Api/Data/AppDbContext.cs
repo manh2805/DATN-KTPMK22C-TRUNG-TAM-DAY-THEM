@@ -29,6 +29,16 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, NguoiDungHienT
     public DbSet<DatCoc> DatCoc => Set<DatCoc>();
     public DbSet<DangKyHoc> DangKyHoc => Set<DangKyHoc>();
     public DbSet<XepLop> XepLop => Set<XepLop>();
+    public DbSet<BuoiHoc> BuoiHoc => Set<BuoiHoc>();
+    public DbSet<DiemDanh> DiemDanh => Set<DiemDanh>();
+    public DbSet<KetQuaBuoiHoc> KetQuaBuoiHoc => Set<KetQuaBuoiHoc>();
+    public DbSet<LoaiLoi> LoaiLoi => Set<LoaiLoi>();
+    public DbSet<LoiBuoiHoc> LoiBuoiHoc => Set<LoiBuoiHoc>();
+    public DbSet<Chuong> Chuong => Set<Chuong>();
+    public DbSet<BaiKscl> BaiKscl => Set<BaiKscl>();
+    public DbSet<DiemKscl> DiemKscl => Set<DiemKscl>();
+    public DbSet<SoHocTap> SoHocTap => Set<SoHocTap>();
+    public DbSet<ChiTietSoHocTap> ChiTietSoHocTap => Set<ChiTietSoHocTap>();
     public DbSet<BangGia> BangGia => Set<BangGia>();
     public DbSet<NhatKyThayDoi> NhatKyThayDoi => Set<NhatKyThayDoi>();
 
@@ -46,12 +56,14 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, NguoiDungHienT
         foreach (var bang in model.Model.GetEntityTypes())
         {
             // Trạng thái lưu bằng chữ và chỉ nhận các giá trị có trong enum.
-            foreach (var cot in bang.GetProperties().Where(p => p.ClrType.IsEnum))
+            foreach (var cot in bang.GetProperties().ToList())
             {
+                var kieu = Nullable.GetUnderlyingType(cot.ClrType) ?? cot.ClrType;
+                if (!kieu.IsEnum) continue;
                 var tenCot = cot.GetColumnName();
-                var giaTri = string.Join(", ", Enum.GetNames(cot.ClrType).Select(g => $"'{g}'"));
+                var giaTri = string.Join(", ", Enum.GetNames(kieu).Select(g => $"'{g}'"));
                 model.Entity(bang.ClrType).Property(cot.Name).HasConversion<string>()
-                    .HasMaxLength(cot.ClrType == typeof(QuanHe) ? 10 : 20);
+                    .HasMaxLength(kieu == typeof(QuanHe) ? 10 : 20);
                 model.Entity(bang.ClrType).ToTable(t =>
                     t.HasCheckConstraint($"ck_{bang.GetTableName()}_{tenCot}", $"{tenCot} IN ({giaTri})"));
             }
@@ -77,6 +89,14 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, NguoiDungHienT
         model.Entity<PhanCong>().HasIndex(x => new { x.LopHocId, x.NhanSuId, x.NhiemVu, x.TuNgay }).IsUnique();
         model.Entity<HocSinh>().HasIndex(x => x.MaHs).IsUnique();
         model.Entity<DangKyHoc>().HasIndex(x => new { x.HocSinhId, x.MonHocId }).IsUnique();
+        model.Entity<BuoiHoc>().HasIndex(x => new { x.LopHocId, x.Ngay, x.GioBatDau }).IsUnique();
+        model.Entity<DiemDanh>().HasIndex(x => new { x.BuoiHocId, x.HocSinhId }).IsUnique();
+        model.Entity<LoaiLoi>().HasIndex(x => x.MaLoi).IsUnique();
+        model.Entity<Chuong>().HasIndex(x => new { x.MonHocId, x.Khoi, x.ThuTu }).IsUnique();
+        model.Entity<BaiKscl>().HasIndex(x => new { x.LopHocId, x.ChuongId, x.LanThi }).IsUnique();
+        model.Entity<DiemKscl>().HasIndex(x => new { x.BaiKsclId, x.HocSinhId }).IsUnique();
+        model.Entity<SoHocTap>().HasIndex(x => new { x.LopHocId, x.Thang, x.Nam }).IsUnique();
+        model.Entity<ChiTietSoHocTap>().HasIndex(x => new { x.SoHocTapId, x.HocSinhId }).IsUnique();
         model.Entity<BangGia>().HasIndex(x => new { x.LoaiPhi, x.SiSoTu, x.ApDungTu }).IsUnique();
 
         // Mỗi học sinh chỉ có một khoản cọc chưa trả.
@@ -128,6 +148,37 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, NguoiDungHienT
             t.HasCheckConstraint("ck_dang_ky_hoc_diem", "diem_dau_vao BETWEEN 0 AND 10"));
         model.Entity<XepLop>().ToTable(t =>
             t.HasCheckConstraint("ck_xep_lop_ngay", "ngay_ket_thuc IS NULL OR ngay_ket_thuc >= ngay_bat_dau"));
+        model.Entity<BuoiHoc>().ToTable(t =>
+            t.HasCheckConstraint("ck_buoi_hoc_gio", "gio_ket_thuc > gio_bat_dau"));
+        model.Entity<DiemDanh>().ToTable(t =>
+            t.HasCheckConstraint("ck_diem_danh_hoc_bu", "trang_thai <> 'HocBu' OR nguoi_day_bu_id IS NOT NULL"));
+        model.Entity<KetQuaBuoiHoc>().ToTable(t =>
+        {
+            t.HasCheckConstraint("ck_ket_qua_buoi_hoc_diem", "diem_kiem_tra BETWEEN 0 AND 10");
+            t.HasCheckConstraint("ck_ket_qua_buoi_hoc_khong_kiem_tra", "NOT khong_kiem_tra OR diem_kiem_tra IS NULL");
+        });
+        model.Entity<Chuong>().ToTable(t => t.HasCheckConstraint("ck_chuong_khoi", "khoi BETWEEN 1 AND 12"));
+        model.Entity<BaiKscl>().ToTable(t =>
+        {
+            t.HasCheckConstraint("ck_bai_kscl_lan_thi", "lan_thi >= 1");
+            t.HasCheckConstraint("ck_bai_kscl_diem_qua", "diem_qua BETWEEN 0 AND 10");
+        });
+        model.Entity<DiemKscl>().ToTable(t => t.HasCheckConstraint("ck_diem_kscl_diem", "diem BETWEEN 0 AND 10"));
+        model.Entity<SoHocTap>().ToTable(t =>
+        {
+            t.HasCheckConstraint("ck_so_hoc_tap_thang", "thang BETWEEN 1 AND 12");
+            t.HasCheckConstraint("ck_so_hoc_tap_nam", "nam BETWEEN 2020 AND 2100");
+            t.HasCheckConstraint("ck_so_hoc_tap_chot",
+                "trang_thai <> 'DaChot' OR (nguoi_chot_id IS NOT NULL AND ngay_chot IS NOT NULL)");
+        });
+        model.Entity<ChiTietSoHocTap>().ToTable(t =>
+        {
+            t.HasCheckConstraint("ck_chi_tiet_so_hoc_tap_diem", "diem_trung_binh BETWEEN 0 AND 10");
+            t.HasCheckConstraint("ck_chi_tiet_so_hoc_tap_nghi", "so_buoi_nghi >= 0");
+            t.HasCheckConstraint("ck_chi_tiet_so_hoc_tap_loi", "so_loi >= 0");
+            t.HasCheckConstraint("ck_chi_tiet_so_hoc_tap_loi_dac_biet", "so_loi_dac_biet >= 0");
+            t.HasCheckConstraint("ck_chi_tiet_so_hoc_tap_xep_hang", "xep_hang >= 1");
+        });
         model.Entity<BangGia>().ToTable(t =>
             t.HasCheckConstraint("ck_bang_gia_don_gia", "don_gia >= 0"));
     }
@@ -141,6 +192,18 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, NguoiDungHienT
         model.Entity<HocSinh>().Property(x => x.TrangThai).HasDefaultValue(TrangThaiHocSinh.ChoXepLop);
         model.Entity<DangKyHoc>().Property(x => x.TrangThai).HasDefaultValue(TrangThaiDangKy.DangKy);
         model.Entity<XepLop>().Property(x => x.Loai).HasDefaultValue(LoaiXepLop.HocChinh);
+        model.Entity<BuoiHoc>().Property(x => x.CoKiemTra).HasDefaultValue(true);
+        model.Entity<BuoiHoc>().Property(x => x.TrangThai).HasDefaultValue(TrangThaiBuoi.ChuaHoc);
+        model.Entity<KetQuaBuoiHoc>().Property(x => x.KhongKiemTra).HasDefaultValue(false);
+        model.Entity<LoaiLoi>().Property(x => x.LaLoiDacBiet).HasDefaultValue(false);
+        model.Entity<SoHocTap>().Property(x => x.TrangThai).HasDefaultValue(TrangThaiSo.DangLap);
+        model.Entity<ChiTietSoHocTap>(b =>
+        {
+            b.Property(x => x.SoBuoiNghi).HasDefaultValue((short)0);
+            b.Property(x => x.SoLoi).HasDefaultValue((short)0);
+            b.Property(x => x.SoLoiDacBiet).HasDefaultValue((short)0);
+            b.Property(x => x.TangCuong).HasDefaultValue(false);
+        });
         model.Entity<BangGia>().Property(x => x.SiSoTu).HasDefaultValue((short)1);
         model.Entity<NhatKyThayDoi>().Property(x => x.ThoiGian).HasDefaultValueSql("now()");
     }
@@ -167,14 +230,16 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, NguoiDungHienT
             var cotBiSua = dong.Properties.Where(p => !Equals(p.OriginalValue, p.CurrentValue)).ToList();
             if (cotBiSua.Count == 0) continue;
 
+            var giaTriMoi = cotBiSua.ToDictionary(p => p.Metadata.GetColumnName(), p => p.CurrentValue);
+            if (dong.Entity.LyDoSua != null) giaTriMoi["ly_do_sua"] = dong.Entity.LyDoSua;
+
             NhatKyThayDoi.Add(new NhatKyThayDoi
             {
                 TenBang = dong.Metadata.GetTableName()!,
                 BanGhiId = dong.Entity.Id,
                 GiaTriCu = JsonSerializer.Serialize(
                     cotBiSua.ToDictionary(p => p.Metadata.GetColumnName(), p => p.OriginalValue), JsonNhatKy),
-                GiaTriMoi = JsonSerializer.Serialize(
-                    cotBiSua.ToDictionary(p => p.Metadata.GetColumnName(), p => p.CurrentValue), JsonNhatKy),
+                GiaTriMoi = JsonSerializer.Serialize(giaTriMoi, JsonNhatKy),
                 NguoiSuaId = nguoiDung.IdHoacNull
             });
         }

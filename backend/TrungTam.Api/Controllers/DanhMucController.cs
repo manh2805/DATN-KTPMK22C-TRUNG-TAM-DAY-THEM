@@ -31,6 +31,11 @@ public class DanhMucController(AppDbContext db, PhanCongService phanCongService)
     public async Task<ActionResult<List<BangGia>>> LayBangGia() =>
         await db.BangGia.AsNoTracking().OrderBy(x => x.LoaiPhi).ThenBy(x => x.SiSoTu).ToListAsync();
 
+    /// <summary>12 loại lỗi học tập.</summary>
+    [HttpGet("loai-loi")]
+    public async Task<ActionResult<List<LoaiLoi>>> LayLoaiLoi() =>
+        await db.LoaiLoi.AsNoTracking().OrderBy(x => x.Id).ToListAsync();
+
     /// <summary>Nhân sự có thể nhận nhiệm vụ này ở một cơ sở.</summary>
     [HttpGet("nhan-su")]
     [Authorize(Roles = MaVaiTro.QuanLyCoSo)]

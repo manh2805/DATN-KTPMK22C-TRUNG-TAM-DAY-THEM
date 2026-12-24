@@ -68,6 +68,7 @@ public class MayChuThu : WebApplicationFactory<Program>, IAsyncLifetime
         ThemNguoi("quansinh1", (MaVaiTro.QuanSinh, coSo1));
         ThemNguoi("giaovien1", (MaVaiTro.GiaoVien, coSo1));
         ThemNguoi("giaovien2", (MaVaiTro.GiaoVien, coSo1));
+        ThemNguoi("ketoan1", (MaVaiTro.KeToan, coSo1));
         ThemNguoi("gvqs1", (MaVaiTro.GiaoVien, coSo1), (MaVaiTro.QuanSinh, coSo1));
         await db.SaveChangesAsync();
 
@@ -151,12 +152,50 @@ public class MayChuThu : WebApplicationFactory<Program>, IAsyncLifetime
         return (hocSinh, dangKy);
     }
 
+    /// <summary>Mở lớp khai giảng ngày đã cho, có giaovien1 phụ trách và một số học sinh vào học từ ngày khai giảng.</summary>
+    public async Task<(int LopId, List<int> HocSinhIds)> TaoLopCoHocSinh(DateOnly khaiGiang, int soHocSinh, object? lop = null)
+    {
+        var quanLy = await DangNhap("qlcs1");
+        var lopId = (await ThemLop(quanLy, lop ?? LopMau(khaiGiang, thu: 8, gioBatDau: "05:00", gioKetThuc: "05:30"))).Id;
+        var ids = new List<int>();
+        for (var i = 0; i < soHocSinh; i++)
+        {
+            var (hocSinh, dangKy) = await ThemHocSinhDaThi(quanLy);
+            (await XepLop(quanLy, dangKy, lopId, khaiGiang)).EnsureSuccessStatusCode();
+            ids.Add(hocSinh.Id);
+        }
+        await TruyVan(async db =>
+        {
+            db.PhanCong.Add(new PhanCong
+            {
+                LopHocId = lopId, NhanSuId = NhanSu["giaovien1"], NhiemVu = NhiemVu.GiaoVienChinh, TuNgay = khaiGiang
+            });
+            return await db.SaveChangesAsync();
+        });
+        return (lopId, ids);
+    }
+
+    /// <summary>Thêm một buổi ngoài lịch cho lớp, trả về mã buổi.</summary>
+    public async Task<int> ThemBuoi(HttpClient client, int lopId, DateOnly ngay, string gio = "08:00") =>
+        await (await client.PostAsJsonAsync($"/api/lop-hoc/{lopId}/buoi-hoc",
+            new { ngay, gioBatDau = gio, gioKetThuc = gio[..2] + ":45", coKiemTra = true })).DocJson<int>();
+
     public Task<HttpResponseMessage> XepLop(HttpClient client, int dangKyHocId, int lopHocId, DateOnly? ngay = null) =>
         client.PostAsJsonAsync("/api/phan-lop", new { dangKyHocId, lopHocId, ngayBatDau = ngay ?? NgayGio.HomNay() });
 }
 
 public static class TienIch
 {
+    /// <summary>Phản hồi phải báo lỗi với đúng mã HTTP này.</summary>
+    public static async Task PhaiLoi(this Task<HttpResponseMessage> phanHoi, System.Net.HttpStatusCode ma, string? trongThongBao = null)
+    {
+        var ketQua = await phanHoi;
+        var noiDung = await ketQua.Content.ReadAsStringAsync();
+        Assert.True(ma == ketQua.StatusCode, $"Cần {ma}, nhận {ketQua.StatusCode}: {noiDung}");
+        if (trongThongBao != null)
+            Assert.Contains(trongThongBao, JsonDocument.Parse(noiDung).RootElement.GetProperty("title").GetString());
+    }
+
     public static async Task<T> DocJson<T>(this HttpResponseMessage phanHoi)
     {
         var noiDung = await phanHoi.Content.ReadAsStringAsync();

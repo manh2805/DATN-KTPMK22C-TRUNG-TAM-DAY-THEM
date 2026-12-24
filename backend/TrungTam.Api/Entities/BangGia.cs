@@ -19,6 +19,9 @@ public class BangGia
 public interface ICoLuuVet
 {
     int Id { get; }
+
+    /// <summary>Lý do sửa, nếu có thì được ghi thêm vào nhật ký.</summary>
+    string? LyDoSua => null;
 }
 
 /// <summary>Lưu lại người sửa, thời gian, giá trị cũ và mới.</summary>

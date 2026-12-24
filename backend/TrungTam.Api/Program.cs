@@ -23,6 +23,12 @@ builder.Services.AddScoped<HocSinhService>();
 builder.Services.AddScoped<PhanLopService>();
 builder.Services.AddScoped<PhanCongService>();
 builder.Services.AddScoped<LopHocService>();
+builder.Services.AddScoped<QuyenLopService>();
+builder.Services.AddScoped<DanhSachLopService>();
+builder.Services.AddScoped<BuoiHocService>();
+builder.Services.AddScoped<DiemDanhService>();
+builder.Services.AddScoped<KsclService>();
+builder.Services.AddScoped<SoHocTapService>();
 
 // 3. Controller, JSON và thông báo lỗi
 builder.Services.AddControllers(options =>

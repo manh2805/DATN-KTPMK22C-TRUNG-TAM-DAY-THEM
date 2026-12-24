@@ -16,10 +16,10 @@ public class PhanLopController(PhanLopService service) : ControllerBase
     public async Task<ActionResult<List<HocSinhChoLopDto>>> LayHocSinhCho([FromQuery] LocPhanLopDto loc) =>
         await service.LayHocSinhCho(loc);
 
-    /// <summary>Các lớp cùng khối, cùng môn và số chỗ còn trống.</summary>
+    /// <summary>Các lớp cùng khối, cùng môn và số chỗ còn trống. hocDuoi = true thì lấy các lớp học đuổi.</summary>
     [HttpGet("lop-con-cho")]
-    public async Task<ActionResult<List<LopConChoDto>>> LayLopConCho([FromQuery] LocPhanLopDto loc) =>
-        await service.LayLopConCho(loc);
+    public async Task<ActionResult<List<LopConChoDto>>> LayLopConCho([FromQuery] LocPhanLopDto loc, bool hocDuoi = false) =>
+        await service.LayLopConCho(loc, hocDuoi);
 
     [HttpGet("hoc-duoi")]
     public async Task<ActionResult<List<HocDuoiDto>>> LayHocSinhHocDuoi([FromQuery] LocPhanLopDto loc) =>

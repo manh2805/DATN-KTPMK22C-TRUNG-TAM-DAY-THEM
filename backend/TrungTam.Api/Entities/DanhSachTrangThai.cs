@@ -21,3 +21,19 @@ public enum TrangThaiDangKy { DangKy, DaDung }
 public enum LoaiXepLop { HocChinh, HocDuoi }
 
 public enum LoaiPhi { ChinhKhoa, PhanHoa, HocDuoi, GiayKiemTra, DatCoc }
+
+public enum TrangThaiBuoi { ChuaHoc, DaHoc, DaHuy }
+
+public enum TrangThaiDiemDanh { CoMat, Nghi, HocBu }
+
+public enum YThuc { Tot, BinhThuong, ChuaTot }
+
+/// <summary>Về đúng giờ, giữ lại hoàn thiện lỗi, ở lại tăng cường.</summary>
+public enum GioVe { DungGio, GiuLai, TangCuong }
+
+public enum TrangThaiSo { DangLap, DaChot }
+
+public enum MucTiepThu { RatCham, Cham, BinhThuong, Nhanh }
+
+/// <summary>Mức độ quan tâm của phụ huynh.</summary>
+public enum MucQuanTam { RatQuanTam, CoQuanTam, BinhThuong, KhongQuanTam }

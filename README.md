@@ -27,6 +27,9 @@ Trong `TrungTam.Api`:
 - Hồ sơ học sinh, phụ huynh, đặt cọc, đăng ký môn, đổi trạng thái (tạm nghỉ, đình chỉ, nghỉ hẳn), chuyển cơ sở.
 - Nhập điểm thi đầu vào, phân lớp, chuyển lớp; học đuổi do giáo viên hoặc quản sinh xác nhận đạt.
 - Mở, sửa, đóng lớp; lịch học có kiểm tra trùng phòng; phân công giáo viên chính, dạy thay, quản sinh có kiểm tra trùng lịch.
+- Buổi học tự tạo từ lịch hằng tuần; điểm danh, học bù; điểm kiểm tra, lỗi, ý thức từng buổi.
+- Khảo sát chất lượng theo chương, nhiều lần thi, chỉ cần đạt một lần.
+- Sổ học tập tháng: điểm trung bình, xếp hạng, nhận xét; chốt sổ và mở lại có lý do.
 
 ## Chạy trên máy cá nhân
 
@@ -48,6 +51,8 @@ Cần cài [.NET SDK 10](https://dotnet.microsoft.com/download) và PostgreSQL 1
    ```
    dotnet run -- --du-lieu-mau
    ```
+
+   Muốn tạo lại từ đầu thì xóa CSDL cũ trước: `dotnet tool restore`, `dotnet ef database drop`, rồi chạy lại lệnh trên.
 
 4. Chạy máy chủ rồi mở http://localhost:5059/swagger để xem và gọi thử API.
 
