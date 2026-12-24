@@ -57,7 +57,10 @@ public class TroLyAiService(AppDbContext db, NguoiDungHienTai nguoiDung, BaoCaoS
             .ToDictionary(x => x.HocSinhId, x => x.DiemTrungBinh);
         var hocSinh = (await baoCaoService.TinhKetQuaThang(motLop, thang, nam)).Select(x => new SoLieuHocSinhDto(x.MaHs, x.DiemTrungBinh,
             diemThangTruoc.GetValueOrDefault(x.HocSinhId), x.SoBuoi, x.SoBuoiNghi, x.SoLoi, x.SoLoiDacBiet, x.LyDo)).ToList();
-        return new SoLieuLopDto(lop.Id, lop.TenLop, lop.MonHoc.TenMon, lop.Khoi, lop.DiemChuan, thang, nam, soBuoi, hocSinh);
+        var chung = await baoCaoService.TinhChungMotLop(motLop, thang, nam);
+        var chungThangTruoc = await baoCaoService.TinhChungMotLop(motLop, (short)truoc.Month, (short)truoc.Year);
+        return new SoLieuLopDto(lop.Id, lop.TenLop, lop.MonHoc.TenMon, lop.Khoi, lop.DiemChuan, thang, nam, soBuoi,
+            chung.Diem, chungThangTruoc.Diem, chung.TyLeDiHoc, hocSinh);
     }
 
     /// <summary>Lưu nhận xét của một lớp trong tháng, thay cho nhận xét cũ nếu có.</summary>

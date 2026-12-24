@@ -148,6 +148,12 @@ public class BaoCaoTests(MayChuThu may)
         Assert.Equal((2, 2, 75m, 7m, 1), (lop.SoHocSinh, lop.SoBuoi, lop.TyLeDiHoc, lop.DiemTrungBinh, lop.SoEmYeu)); // (8 + 4 + 9) / 3
         Assert.Contains("giaovien1", lop.GiaoVien);
 
+        // Số liệu gửi cho trợ lý AI viết nhận xét phải khớp với báo cáo.
+        var dichVu = may.CreateClient();
+        dichVu.DefaultRequestHeaders.Add(KhoaDichVuAttribute.TenHeader, MayChuThu.KhoaDichVu);
+        var soLieu = await dichVu.Doc<SoLieuLopDto>($"/api/noi-bo/lop/{lopId}/so-lieu?{Thang(DauThangTruoc)}");
+        Assert.Equal((lop.DiemTrungBinh, lop.TyLeDiHoc), (soLieu.DiemTrungBinh, soLieu.TyLeDiHoc));
+
         var em = await gv.Doc<BaoCaoHocSinhDto>($"/api/bao-cao/hoc-sinh/{hs[0]}?{Thang(DauThangTruoc)}");
         var mon = Assert.Single(em.Mon);
         Assert.Equal((2, 8.5m, (short?)1), (mon.Buoi.Count, mon.TongKet!.DiemTrungBinh, mon.TongKet.XepHang));

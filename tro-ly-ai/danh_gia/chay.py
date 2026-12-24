@@ -68,7 +68,11 @@ def ghi_bao_cao(ket_qua: dict, mo_hinh: str) -> None:
     ra = ["# Kết quả đánh giá trợ lý AI", "", f"Ngày chạy: {date.today():%d/%m/%Y}. Mô hình: {mo_hinh}. Dữ liệu mẫu, toàn bộ tên là tên giả.", "",
           f"Đạt {dat}/{len(dong)} câu ({100 * dat / len(dong):.0f}%). Trả lời dưới 15 giây: {trong_15s}/{len(dong)} câu, "
           f"trung bình {sum(x['giay'] for x in dong) / len(dong):.1f} giây.", "",
+          "Bộ câu hỏi này cũng được dùng khi chỉnh hướng dẫn cho mô hình, nên tỷ lệ với câu hỏi mới có thể thấp hơn.", "",
           "| Nhóm câu hỏi | Số câu | Đạt |", "| --- | --- | --- |"]
+    hoi_lai = [k for k in sorted(ket_qua, key=int) if ket_qua[k].get("hoiLai")]
+    if hoi_lai:
+        ra[-2:-2] = [f"Các câu được hỏi lại riêng, không cùng lượt với các câu khác: {', '.join(hoi_lai)}.", ""]
     for nhom in dict.fromkeys(x["nhom"] for x in dong):
         cua_nhom = [x for x in dong if x["nhom"] == nhom]
         ra.append(f"| {nhom} | {len(cua_nhom)} | {sum(not x['loi'] for x in cua_nhom)} |")
@@ -108,7 +112,8 @@ def main() -> None:
         giay = time.monotonic() - bat_dau
         tra_loi = ph.json().get("cauTraLoi") or ph.json().get("title", "")
         loi = cham(cau, tra_loi) if ph.is_success else ["không gọi được"]
-        ket_qua[str(so)] = {"nhom": cau.nhom, "taiKhoan": cau.tai_khoan, "cauHoi": cau.noi_dung, "traLoi": tra_loi, "giay": round(giay, 1), "loi": loi}
+        ket_qua[str(so)] = {"nhom": cau.nhom, "taiKhoan": cau.tai_khoan, "cauHoi": cau.noi_dung, "traLoi": tra_loi, "giay": round(giay, 1), "loi": loi,
+                            "hoiLai": bool(ts.chi)}
         luu.write_text(json.dumps(ket_qua, ensure_ascii=False, indent=1), encoding="utf-8")
         print(f"{so:2} {'Đạt     ' if not loi else 'Chưa đạt'} {giay:5.1f}s  {cau.noi_dung}  {loi or ''}", flush=True)
         time.sleep(ts.nghi)

@@ -98,4 +98,4 @@ public record SoLieuHocSinhDto(string MaHs, decimal? DiemTrungBinh, decimal? Die
     int SoLoiDacBiet, List<string> LyDoCanChuY);
 
 public record SoLieuLopDto(int LopHocId, string TenLop, string TenMon, short Khoi, decimal DiemChuan, short Thang, short Nam,
-    int SoBuoi, List<SoLieuHocSinhDto> HocSinh);
+    int SoBuoi, decimal? DiemTrungBinh, decimal? DiemThangTruoc, decimal? TyLeDiHoc, List<SoLieuHocSinhDto> HocSinh);

@@ -59,6 +59,7 @@ class GiaLap:
                   {"maHs": "HS00003", "diemTrungBinh": 9.0, "diemThangTruoc": None, "soBuoi": 8, "soBuoiNghi": 0, "soLoi": 0,
                    "soLoiDacBiet": 0, "lyDoCanChuY": []}]
             return httpx.Response(200, json={"tenLop": "9A1", "tenMon": "Toán", "thang": 11, "nam": 2026, "soBuoi": 8, "diemChuan": 7,
+                                             "diemTrungBinh": 6.05, "diemThangTruoc": 5.9, "tyLeDiHoc": 92.2,
                                              "hocSinh": hs})
 
         ten = yc.headers.get("Authorization", "").removeprefix("Bearer ")

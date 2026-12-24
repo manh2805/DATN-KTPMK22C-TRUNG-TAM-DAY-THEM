@@ -43,18 +43,14 @@ async def viet_nhan_xet(lop_hoc_id: int, thang: int, nam: int) -> dict:
 
 
 def _rut_gon(so_lieu: dict) -> dict:
-    """Tính sẵn các con số chung của lớp, mô hình chỉ việc viết thành lời."""
+    """Đưa sẵn các con số chung của lớp, mô hình chỉ việc viết thành lời."""
     hoc_sinh = so_lieu["hocSinh"]
-    diem = [x["diemTrungBinh"] for x in hoc_sinh if x["diemTrungBinh"] is not None]
-    truoc = [x["diemThangTruoc"] for x in hoc_sinh if x["diemThangTruoc"] is not None]
-    tong_buoi = sum(x["soBuoi"] for x in hoc_sinh)
     return {
         "lop": so_lieu["tenLop"], "mon": so_lieu["tenMon"], "thang": f"{so_lieu['thang']}/{so_lieu['nam']}",
         "so_hoc_sinh": len(hoc_sinh), "so_buoi_hoc": so_lieu["soBuoi"], "diem_chuan_cua_lop": so_lieu["diemChuan"],
-        "diem_trung_binh": round(sum(diem) / len(diem), 2) if diem else None,
-        "diem_trung_binh_thang_truoc": round(sum(truoc) / len(truoc), 2) if truoc else None,
-        "ty_le_di_hoc": round(100 * (1 - sum(x["soBuoiNghi"] for x in hoc_sinh) / tong_buoi), 1) if tong_buoi else None,
-        "so_em_dat_diem_chuan": sum(d >= so_lieu["diemChuan"] for d in diem),
+        "diem_trung_binh": so_lieu["diemTrungBinh"], "diem_trung_binh_thang_truoc": so_lieu["diemThangTruoc"],
+        "ty_le_di_hoc": so_lieu["tyLeDiHoc"],
+        "so_em_dat_diem_chuan": sum((x["diemTrungBinh"] or 0) >= so_lieu["diemChuan"] for x in hoc_sinh),
         "can_chu_y": [x for x in hoc_sinh if x["lyDoCanChuY"]]}
 
 

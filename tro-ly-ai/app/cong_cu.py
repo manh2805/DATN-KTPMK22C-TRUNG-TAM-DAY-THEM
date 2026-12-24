@@ -27,9 +27,9 @@ def _khai_bao(ten: str, mo_ta: str, tham_so: dict, bat_buoc: list[str]) -> dict:
 
 KHAI_BAO = [
     _khai_bao("tong_hop_co_so", "Số liệu tháng của cả cơ sở: số lớp, số học sinh, tỷ lệ đi học, điểm trung bình, số em yếu, "
-              "số sổ chưa chốt. Dùng khi hỏi chung một cơ sở hoặc so sánh các cơ sở.", {**THANG_NAM, **CO_SO}, ["thang", "nam"]),
+              "các lớp chưa chốt sổ. Dùng khi hỏi chung một cơ sở hoặc so sánh các cơ sở.", {**THANG_NAM, **CO_SO}, ["thang", "nam"]),
     _khai_bao("tong_hop_lop", "Số liệu tháng của từng lớp: sĩ số, số buổi, tỷ lệ đi học, điểm trung bình, số em yếu, "
-              "số lỗi đặc biệt, đã chốt sổ chưa. Dùng khi hỏi chung một lớp hoặc so sánh các lớp.",
+              "số lỗi đặc biệt, đã chốt sổ chưa. Dùng khi hỏi chung một lớp, so sánh các lớp hoặc hỏi lớp nào.",
               {**THANG_NAM, **CO_SO, **LOP_MON}, ["thang", "nam"]),
     _khai_bao("tim_hoc_sinh", "Danh sách học sinh trong tháng theo điều kiện, mỗi em mỗi môn một dòng: điểm trung bình, số buổi học, "
               "số buổi nghỉ, số lỗi, số lỗi đặc biệt, lý do cần chú ý. Dùng cho câu hỏi ai, bao nhiêu em, em nào nhiều nhất.",
@@ -99,7 +99,8 @@ class CongCu:
     def _loc_co_so(self, ts: dict) -> list[dict] | None:
         """Các cơ sở cần lấy. Trả None khi hỏi cơ sở không được xem."""
         so = _so(ts.get("co_so"))
-        if so is None:
+        # Mô hình có lúc điền số 0 thay vì bỏ trống.
+        if not so:
             return list(self.co_so.values())
         return [self.co_so[so]] if so in self.co_so else None
 
@@ -132,7 +133,8 @@ class CongCu:
             if bc["soLop"]:
                 ket_qua.append({"co_so": cs["ten"], "so_lop": bc["soLop"], "so_hoc_sinh": bc["soHocSinh"],
                                 "ty_le_di_hoc": bc["tyLeDiHoc"], "diem_tb": bc["diemTrungBinh"], "so_em_yeu": bc["soEmYeu"],
-                                "so_loi_dac_biet": bc["soLoiDacBiet"], "so_so_chua_chot": bc["soSoChuaChot"]})
+                                "so_loi_dac_biet": bc["soLoiDacBiet"], "so_so_chua_chot": bc["soSoChuaChot"],
+                                "lop_chua_chot_so": [f"{x['tenLop']} {x['tenMon']}" for x in bc["lop"] if x["trangThaiSo"] != "DaChot"]})
         if not ket_qua:
             return KHONG_CO
         self._ghi_nguon(f"Báo cáo cơ sở tháng {thang[0]}/{thang[1]}")

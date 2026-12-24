@@ -137,6 +137,13 @@ public class BaoCaoService(AppDbContext db, NguoiDungHienTai nguoiDung, QuyenLop
     public async Task<List<KetQuaThangDto>> LayCanChuY(int? coSoId, short thang, short nam) =>
         (await LayKetQuaThang(coSoId, thang, nam)).Where(x => x.LyDo.Count > 0).ToList();
 
+    /// <summary>Điểm trung bình và tỷ lệ đi học của một lớp, cùng cách tính với báo cáo cơ sở.</summary>
+    public async Task<(decimal? Diem, decimal? TyLeDiHoc)> TinhChungMotLop(IQueryable<LopHoc> lop, short thang, short nam)
+    {
+        var luot = await LayLuot(lop.Select(x => x.Id), thang, nam);
+        return (TinhDiem.TrungBinh(luot.Select(x => x.Diem)), TyLeDiHoc(luot));
+    }
+
     /// <summary>Tính kết quả tháng cho các lớp đã chọn, không kiểm tra quyền.</summary>
     public async Task<List<KetQuaThangDto>> TinhKetQuaThang(IQueryable<LopHoc> lop, short thang, short nam)
     {

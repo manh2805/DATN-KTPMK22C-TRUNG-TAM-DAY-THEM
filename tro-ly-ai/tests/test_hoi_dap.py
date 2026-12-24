@@ -14,8 +14,8 @@ def test_tra_loi_co_so_lieu_va_khong_gui_ho_ten(hoi, gia):
     kq = hoi("Tháng 11 lớp 9A1 môn Toán có ai nghỉ quá 3 buổi?")
     assert kq["cauTraLoi"] == "Có 1 em:\n- Vũ Quang Hà (HS00001) nghỉ 4 buổi."
     assert kq["nguon"] == ["Kết quả học tập tháng 11/2026, lớp 9A1 môn toan"]
-    assert kq["bang"] == [{"maHs": "HS00001", "hoTen": "Vũ Quang Hà", "lop": "9A1", "mon": "Toán", "diemTrungBinh": 4.0,
-                           "soBuoiNghi": 4, "soLoiDacBiet": 0}]
+    assert kq["bang"] == [{"maHs": "HS00001", "hoTen": "Vũ Quang Hà", "coSo": "Cơ sở 1", "lop": "9A1", "mon": "Toán",
+                           "diemTrungBinh": 4.0, "soBuoiNghi": 4, "soLoiDacBiet": 0}]
     # Số liệu gửi cho mô hình đã lọc đúng một em, chỉ có mã.
     so_lieu = gia.gui_mo_hinh[1]["messages"][-1]["content"]
     assert '"tong_so_dong": 1' in so_lieu and "HS00001" in so_lieu and "HS00003" not in so_lieu
@@ -41,7 +41,7 @@ def test_co_so_khong_duoc_xem(hoi, gia):
 
 
 def test_quan_ly_trung_tam_xem_ca_hai_co_so(hoi, gia):
-    gia.kich_ban = [("tim_hoc_sinh", {**THANG, "sap_xep": "nghi_nhieu", "so_dong": "1"}), "HS00007 nghỉ nhiều nhất, 5 buổi."]
+    gia.kich_ban = [("tim_hoc_sinh", {**THANG, "sap_xep": "nghi_nhieu", "so_dong": "1", "co_so": 0}), "HS00007 nghỉ nhiều nhất, 5 buổi."]
     assert "Phạm Thu Nga (HS00007)" in hoi("Ai nghỉ nhiều nhất tháng 11?", "quanly")["cauTraLoi"]
 
 
@@ -94,5 +94,6 @@ def test_nhan_xet_thang(client, gia):
                     '```json\n{"nhan_xet_chung": "Lớp có HS00001 nghỉ nhiều.", "hoc_sinh": [{"ma_hs": "HS00001", "nhan_xet": "Cần đi học đều."}, {"ma_hs": "HS00003", "nhan_xet": "Tốt."}]}\n```']
     ph = client.post("/nhan-xet", json=than, headers={"X-Khoa-Dich-Vu": KHOA})
     assert ph.json() == {"lopHocId": 1, "soHocSinhCanChuY": 1}
+    assert '"diem_trung_binh": 6.05' in gia.gui_mo_hinh[0]["messages"][-1]["content"]
     assert gia.nhan_xet[0]["noiDung"] == "Lớp có một em nghỉ nhiều."
     assert gia.nhan_xet[0]["hocSinh"] == [{"maHs": "HS00001", "noiDung": "Cần đi học đều.", "canChuY": True}]

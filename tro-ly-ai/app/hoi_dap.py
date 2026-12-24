@@ -57,7 +57,8 @@ async def tra_loi(token: str, cau_hoi: str) -> dict:
 
 
 def _dong_bang(x: dict, an_danh: AnDanh) -> dict:
-    return {"maHs": x["ma_hs"], "hoTen": an_danh.hoc_sinh.get(x["ma_hs"], {}).get("hoTen", ""), "lop": x["lop"], "mon": x["mon"],
+    return {"maHs": x["ma_hs"], "hoTen": an_danh.hoc_sinh.get(x["ma_hs"], {}).get("hoTen", ""),
+            "coSo": x["co_so"], "lop": x["lop"], "mon": x["mon"],
             "diemTrungBinh": x["diem_tb"], "soBuoiNghi": x["so_buoi_nghi"], "soLoiDacBiet": x["so_loi_dac_biet"]}
 
 
