@@ -32,7 +32,8 @@ public static class DuLieuMauHocTap
             .Include(x => x.XepLop).ThenInclude(x => x.DangKyHoc).AsSplitQuery().OrderBy(x => x.Id).ToListAsync();
         foreach (var lop in danhSachLop)
         {
-            var hocSinhIds = lop.XepLop.Where(x => x.Loai == LoaiXepLop.HocChinh).Select(x => x.DangKyHoc.HocSinhId).ToList();
+            var xepLop = lop.XepLop.Where(x => x.Loai == LoaiXepLop.HocChinh || lop.HinhThuc == HinhThucLop.HocDuoi).ToList();
+            var hocSinhIds = xepLop.Select(x => x.DangKyHoc.HocSinhId).ToList();
             foreach (var id in hocSinhIds)
                 nangLuc.TryAdd(id, faker.Random.Double(3, 9.5));
 
@@ -51,7 +52,8 @@ public static class DuLieuMauHocTap
                 var laBuoiCuoi = buoi == daQua[^1];
                 if (laBuoiCuoi && thieuDiemDanh) continue;
                 buoi.TrangThai = TrangThaiBuoi.DaHoc;
-                foreach (var id in hocSinhIds)
+                foreach (var id in xepLop.Where(x => x.NgayBatDau <= buoi.Ngay && (x.NgayKetThuc == null || x.NgayKetThuc >= buoi.Ngay))
+                             .Select(x => x.DangKyHoc.HocSinhId))
                     buoi.DiemDanh.Add(TaoDiemDanh(faker, id, nangLuc[id], lop, buoi, loaiLoi, laBuoiCuoi && thieuDiem));
             }
             if (hocSinhIds.Count > 0 && lop.HinhThuc == HinhThucLop.ChinhKhoa)

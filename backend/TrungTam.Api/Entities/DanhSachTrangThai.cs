@@ -37,3 +37,14 @@ public enum MucTiepThu { RatCham, Cham, BinhThuong, Nhanh }
 
 /// <summary>Mức độ quan tâm của phụ huynh.</summary>
 public enum MucQuanTam { RatQuanTam, CoQuanTam, BinhThuong, KhongQuanTam }
+
+/// <summary>Khuyến học chỉ giảm tiền học. Miễn học phí miễn cả tiền học và giấy kiểm tra.</summary>
+public enum LoaiGiam { KhuyenHoc, MienHocPhi }
+
+public enum LoaiPhieu { HangThang, HocDuoi }
+
+public enum TrangThaiPhieu { ChuaNop, NopMotPhan, DaNop }
+
+public enum HinhThucThanhToan { TienMat, ChuyenKhoan, TruCoc, TruHoanPhi }
+
+public enum LyDoHoan { NghiHan, HocDuoi }

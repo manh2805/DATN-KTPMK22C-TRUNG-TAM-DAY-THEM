@@ -29,6 +29,9 @@ builder.Services.AddScoped<BuoiHocService>();
 builder.Services.AddScoped<DiemDanhService>();
 builder.Services.AddScoped<KsclService>();
 builder.Services.AddScoped<SoHocTapService>();
+builder.Services.AddScoped<GiamHocPhiService>();
+builder.Services.AddScoped<PhieuHocPhiService>();
+builder.Services.AddScoped<ThuHocPhiService>();
 
 // 3. Controller, JSON và thông báo lỗi
 builder.Services.AddControllers(options =>

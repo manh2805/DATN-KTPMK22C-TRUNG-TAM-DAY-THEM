@@ -24,6 +24,7 @@ public class HocSinh
     public List<DangKyHoc> DangKyHoc { get; set; } = [];
     public List<DatCoc> DatCoc { get; set; } = [];
     public List<LichSuTrangThai> LichSuTrangThai { get; set; } = [];
+    public List<PhieuHocPhi> PhieuHocPhi { get; set; } = [];
 }
 
 /// <summary>Phụ huynh. Anh chị em học cùng trung tâm dùng chung một dòng.</summary>

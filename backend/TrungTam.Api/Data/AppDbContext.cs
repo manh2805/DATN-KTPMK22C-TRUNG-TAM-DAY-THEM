@@ -39,6 +39,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, NguoiDungHienT
     public DbSet<DiemKscl> DiemKscl => Set<DiemKscl>();
     public DbSet<SoHocTap> SoHocTap => Set<SoHocTap>();
     public DbSet<ChiTietSoHocTap> ChiTietSoHocTap => Set<ChiTietSoHocTap>();
+    public DbSet<GiamHocPhi> GiamHocPhi => Set<GiamHocPhi>();
+    public DbSet<PhieuHocPhi> PhieuHocPhi => Set<PhieuHocPhi>();
+    public DbSet<ChiTietHocPhi> ChiTietHocPhi => Set<ChiTietHocPhi>();
+    public DbSet<ThanhToan> ThanhToan => Set<ThanhToan>();
+    public DbSet<HoanHocPhi> HoanHocPhi => Set<HoanHocPhi>();
     public DbSet<BangGia> BangGia => Set<BangGia>();
     public DbSet<NhatKyThayDoi> NhatKyThayDoi => Set<NhatKyThayDoi>();
 
@@ -97,6 +102,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, NguoiDungHienT
         model.Entity<DiemKscl>().HasIndex(x => new { x.BaiKsclId, x.HocSinhId }).IsUnique();
         model.Entity<SoHocTap>().HasIndex(x => new { x.LopHocId, x.Thang, x.Nam }).IsUnique();
         model.Entity<ChiTietSoHocTap>().HasIndex(x => new { x.SoHocTapId, x.HocSinhId }).IsUnique();
+        model.Entity<PhieuHocPhi>().HasIndex(x => x.SoPhieu).IsUnique();
+        model.Entity<PhieuHocPhi>().HasIndex(x => new { x.HocSinhId, x.CoSoId, x.Thang, x.Nam, x.Loai }).IsUnique();
+        model.Entity<ChiTietHocPhi>().HasIndex(x => new { x.PhieuHocPhiId, x.LopHocId, x.DonGia }).IsUnique();
+        model.Entity<HoanHocPhi>().HasIndex(x => new { x.PhieuHocPhiId, x.LopHocId, x.DonGia }).IsUnique();
         model.Entity<BangGia>().HasIndex(x => new { x.LoaiPhi, x.SiSoTu, x.ApDungTu }).IsUnique();
 
         // Mỗi học sinh chỉ có một khoản cọc chưa trả.
@@ -179,6 +188,40 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, NguoiDungHienT
             t.HasCheckConstraint("ck_chi_tiet_so_hoc_tap_loi_dac_biet", "so_loi_dac_biet >= 0");
             t.HasCheckConstraint("ck_chi_tiet_so_hoc_tap_xep_hang", "xep_hang >= 1");
         });
+        model.Entity<GiamHocPhi>().ToTable(t =>
+        {
+            t.HasCheckConstraint("ck_giam_hoc_phi_phan_tram", "phan_tram BETWEEN 1 AND 100");
+            t.HasCheckConstraint("ck_giam_hoc_phi_mien", "loai = 'KhuyenHoc' OR phan_tram = 100");
+            t.HasCheckConstraint("ck_giam_hoc_phi_ngay", "den_ngay IS NULL OR den_ngay >= tu_ngay");
+        });
+        model.Entity<PhieuHocPhi>().ToTable(t =>
+        {
+            t.HasCheckConstraint("ck_phieu_hoc_phi_thang", "thang BETWEEN 1 AND 12");
+            t.HasCheckConstraint("ck_phieu_hoc_phi_nam", "nam BETWEEN 2020 AND 2100");
+            t.HasCheckConstraint("ck_phieu_hoc_phi_dieu_chinh", "dieu_chinh = 0 OR ly_do_dieu_chinh IS NOT NULL");
+        });
+        model.Entity<ChiTietHocPhi>().ToTable(t =>
+        {
+            t.HasCheckConstraint("ck_chi_tiet_hoc_phi_so_buoi", "so_buoi >= 0");
+            t.HasCheckConstraint("ck_chi_tiet_hoc_phi_don_gia", "don_gia >= 0");
+            t.HasCheckConstraint("ck_chi_tiet_hoc_phi_giam", "phan_tram_giam BETWEEN 0 AND 100");
+            t.HasCheckConstraint("ck_chi_tiet_hoc_phi_giay", "tien_giay_kiem_tra >= 0");
+        });
+        model.Entity<ThanhToan>().ToTable(t =>
+        {
+            t.HasCheckConstraint("ck_thanh_toan_so_tien", "so_tien > 0");
+            t.HasCheckConstraint("ck_thanh_toan_tru_coc", "(hinh_thuc = 'TruCoc') = (dat_coc_id IS NOT NULL)");
+            t.HasCheckConstraint("ck_thanh_toan_tru_hoan_phi", "(hinh_thuc = 'TruHoanPhi') = (hoan_hoc_phi_id IS NOT NULL)");
+        });
+        model.Entity<HoanHocPhi>().ToTable(t =>
+        {
+            t.HasCheckConstraint("ck_hoan_hoc_phi_so_buoi", "so_buoi > 0");
+            t.HasCheckConstraint("ck_hoan_hoc_phi_don_gia", "don_gia > 0");
+            t.HasCheckConstraint("ck_hoan_hoc_phi_so_tien", "so_tien > 0");
+            t.HasCheckConstraint("ck_hoan_hoc_phi_tich", "so_tien = so_buoi * don_gia");
+            t.HasCheckConstraint("ck_hoan_hoc_phi_so_tien_tra", "so_tien_tra >= 0");
+            t.HasCheckConstraint("ck_hoan_hoc_phi_tra_khong_qua", "so_tien_tra <= so_tien");
+        });
         model.Entity<BangGia>().ToTable(t =>
             t.HasCheckConstraint("ck_bang_gia_don_gia", "don_gia >= 0"));
     }
@@ -204,6 +247,16 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, NguoiDungHienT
             b.Property(x => x.SoLoiDacBiet).HasDefaultValue((short)0);
             b.Property(x => x.TangCuong).HasDefaultValue(false);
         });
+        model.Entity<PhieuHocPhi>(b =>
+        {
+            b.Property(x => x.Loai).HasDefaultValue(LoaiPhieu.HangThang);
+            b.Property(x => x.MatKhuyenHoc).HasDefaultValue(false);
+            b.Property(x => x.DieuChinh).HasDefaultValue(0m);
+            b.Property(x => x.TrangThai).HasDefaultValue(TrangThaiPhieu.ChuaNop);
+        });
+        model.Entity<ChiTietHocPhi>().Property(x => x.PhanTramGiam).HasDefaultValue((short)0);
+        model.Entity<ChiTietHocPhi>().Property(x => x.TienGiayKiemTra).HasDefaultValue(0m);
+        model.Entity<HoanHocPhi>().Property(x => x.SoTienTra).HasDefaultValue(0m);
         model.Entity<BangGia>().Property(x => x.SiSoTu).HasDefaultValue((short)1);
         model.Entity<NhatKyThayDoi>().Property(x => x.ThoiGian).HasDefaultValueSql("now()");
     }

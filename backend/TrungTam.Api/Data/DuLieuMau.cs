@@ -89,8 +89,10 @@ public static class DuLieuMau
 
         await db.SaveChangesAsync();
         await DuLieuMauHocTap.Tao(db, faker);
+        await DuLieuMauHocPhi.Tao(db, faker);
         Console.WriteLine($"Đã tạo {await db.HocSinh.CountAsync()} học sinh, {await db.LopHoc.CountAsync()} lớp, " +
-            $"{await db.NhanSu.CountAsync()} tài khoản, {await db.DiemDanh.CountAsync()} lượt điểm danh.");
+            $"{await db.NhanSu.CountAsync()} tài khoản, {await db.DiemDanh.CountAsync()} lượt điểm danh, " +
+            $"{await db.PhieuHocPhi.CountAsync()} phiếu học phí.");
         Console.WriteLine("Tài khoản dùng thử: quanly, qlcs1, quansinh1a, gv.toan1, gvqs1, ketoan1.");
         Console.WriteLine("Mật khẩu là giá trị đã đặt ở DuLieuMau:MatKhau.");
     }
@@ -120,7 +122,7 @@ public static class DuLieuMau
                 DiemDauVaoDen = tenLop.EndsWith("A2") ? 5.75m : null,
                 DiemChuan = tenLop.EndsWith('1') ? 8 : 7,
                 DiemQuaKscl = 6,
-                DonGia = hinhThuc == HinhThucLop.TangCuong ? 0 : 50_000,
+                DonGia = hinhThuc switch { HinhThucLop.TangCuong => 0, HinhThucLop.HocDuoi => null, _ => 50_000 },
                 NgayKhaiGiang = ngayKhaiGiang,
                 LichHoc = lichHoc,
                 PhanCong = [new PhanCong { NhanSu = giaoVienChinh, NhiemVu = NhiemVu.GiaoVienChinh, TuNgay = ngayKhaiGiang }]
@@ -151,6 +153,9 @@ public static class DuLieuMau
             [TaoLich(8, GioVao[0], "P19")]);
         ThemLop("TC9", 9, MaMonHoc.Toan, HinhThucLop.TangCuong, khaiGiang, quanSinh[4], null,
             [TaoLich(8, GioVao[1], "P20")]);
+        // Lớp học đuổi cho các em vào muộn, giá tính theo số em có mặt nên không có đơn giá.
+        ThemLop("9D1", 9, MaMonHoc.Toan, HinhThucLop.HocDuoi, homNay.AddDays(-12), giaoVien[MaMonHoc.Toan + "7"], null,
+            [TaoLich(4, GioVao[0], "P21"), TaoLich(7, GioVao[0], "P21")]);
         return ketQua;
     }
 
@@ -163,7 +168,7 @@ public static class DuLieuMau
         var homNay = NgayGio.HomNay();
         var ngayDangKy = homNay.AddDays(laHocSinhMoi ? -faker.Random.Int(0, 7) : laHocDuoi ? -15
             : KhaiGiang(homNay).DayNumber - homNay.DayNumber - faker.Random.Int(5, 60));
-        var khoi = (short)faker.Random.Int(7, 9);
+        var khoi = laHocDuoi ? (short)9 : (short)faker.Random.Int(7, 9);
         var ho = faker.PickRandom(Ho);
 
         var hocSinh = new HocSinh
@@ -222,11 +227,25 @@ public static class DuLieuMau
             var loai = laHocDuoi ? LoaiXepLop.HocDuoi : LoaiXepLop.HocChinh;
             if (loai == LoaiXepLop.HocChinh && lop.XepLop.Count(x => x.Loai == loai) >= lop.SiSoToiDa) continue;
 
-            var xepLop = new XepLop { LopHoc = lop, DangKyHoc = dangKy, Loai = loai, NgayBatDau = ngayVaoLop };
+            var xepLop = new XepLop { LopHoc = lop, Loai = loai, NgayBatDau = ngayVaoLop };
+            dangKy.XepLop.Add(xepLop);
             if (laHocDuoi && thuTu % 3 == 0) xepLop.NguoiXacNhanDat = lop.PhanCong[0].NhanSu; // đã đạt, chờ xếp vào lớp
             lop.XepLop.Add(xepLop);
+            if (laHocDuoi && maMon == MaMonHoc.Toan)
+                lopHoc.First(x => x.HinhThuc == HinhThucLop.HocDuoi).XepLop.Add(new XepLop
+                {
+                    DangKyHoc = dangKy, Loai = LoaiXepLop.HocDuoi, NgayBatDau = ngayVaoLop, NguoiXacNhanDat = xepLop.NguoiXacNhanDat
+                });
             if (loai == LoaiXepLop.HocChinh && hocSinh.TrangThai == TrangThaiHocSinh.ChoXepLop)
                 GhiLichSu(hocSinh, TrangThaiHocSinh.DangHoc, ngayVaoLop, $"Vào lớp {lop.TenLop}", quanLy);
+        }
+        // Hai em đầu của mỗi cơ sở vừa nghỉ hẳn, đang chờ kế toán quyết toán.
+        if (thuTu < 2)
+        {
+            var ngayNghi = homNay.AddDays(-7);
+            foreach (var xepLop in hocSinh.DangKyHoc.SelectMany(x => x.XepLop)) xepLop.NgayKetThuc = ngayNghi;
+            hocSinh.DangKyHoc.ForEach(x => x.TrangThai = TrangThaiDangKy.DaDung);
+            GhiLichSu(hocSinh, TrangThaiHocSinh.NghiHan, ngayNghi, "Gia đình chuyển nơi ở", quanLy);
         }
         return hocSinh;
     }

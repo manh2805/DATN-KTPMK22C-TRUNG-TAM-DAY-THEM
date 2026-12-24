@@ -30,6 +30,7 @@ Trong `TrungTam.Api`:
 - Buổi học tự tạo từ lịch hằng tuần; điểm danh, học bù; điểm kiểm tra, lỗi, ý thức từng buổi.
 - Khảo sát chất lượng theo chương, nhiều lần thi, chỉ cần đạt một lần.
 - Sổ học tập tháng: điểm trung bình, xếp hạng, nhận xét; chốt sổ và mở lại có lý do.
+- Học phí: duyệt khuyến học, miễn giảm theo môn; phiếu tháng, phiếu học đuổi; thu tiền, tự bỏ khuyến học khi quá hạn; công nợ, quyết toán khi nghỉ hẳn.
 
 ## Chạy trên máy cá nhân
 
