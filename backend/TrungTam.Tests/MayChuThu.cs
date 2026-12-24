@@ -21,6 +21,7 @@ namespace TrungTam.Tests;
 public class MayChuThu : WebApplicationFactory<Program>, IAsyncLifetime
 {
     public const string MatKhau = "MatKhauThu1";
+    public const string KhoaDichVu = "khoa-dich-vu-chi-dung-khi-kiem-thu-01";
 
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {
@@ -38,6 +39,7 @@ public class MayChuThu : WebApplicationFactory<Program>, IAsyncLifetime
         var ketNoi = new NpgsqlConnectionStringBuilder(cauHinh.GetConnectionString("TrungTam")) { Database = "trung_tam_test" };
         builder.UseSetting("ConnectionStrings:TrungTam", ketNoi.ConnectionString);
         builder.UseSetting("Jwt:Khoa", "khoa-chi-dung-khi-kiem-thu-0123456789");
+        builder.UseSetting("KhoaDichVu", KhoaDichVu);
     }
 
     public async Task InitializeAsync()

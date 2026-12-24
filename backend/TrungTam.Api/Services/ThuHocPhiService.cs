@@ -10,6 +10,9 @@ namespace TrungTam.Api.Services;
 public class ThuHocPhiService(AppDbContext db, NguoiDungHienTai nguoiDung, PhieuHocPhiService phieuService,
     HocSinhService hocSinhService)
 {
+    /// <summary>Lý do ghi vào lịch sử khi học sinh hết đình chỉ, báo cáo cho quản lý cơ sở cũng tìm theo câu này.</summary>
+    public const string LyDoHetNo = "Đã nộp đủ nợ học phí";
+
     // ----- Công nợ -----
 
     /// <summary>Tìm học sinh theo mã hoặc họ tên, kèm số còn nợ ở cơ sở này.</summary>
@@ -118,7 +121,7 @@ public class ThuHocPhiService(AppDbContext db, NguoiDungHienTai nguoiDung, Phieu
             return false;
         var conLop = await db.XepLop.AnyAsync(x => x.DangKyHoc.HocSinhId == hocSinh.Id && x.NgayKetThuc == null
             && x.Loai == LoaiXepLop.HocChinh);
-        hocSinhService.GhiLichSu(hocSinh, conLop ? TrangThaiHocSinh.DangHoc : TrangThaiHocSinh.ChoXepLop, homNay, "Đã nộp đủ nợ học phí");
+        hocSinhService.GhiLichSu(hocSinh, conLop ? TrangThaiHocSinh.DangHoc : TrangThaiHocSinh.ChoXepLop, homNay, LyDoHetNo);
         await db.SaveChangesAsync();
         return true;
     }

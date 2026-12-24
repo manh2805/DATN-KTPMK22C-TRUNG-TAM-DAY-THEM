@@ -10,7 +10,7 @@ namespace TrungTam.Api.Services;
 public class SoHocTapService(AppDbContext db, NguoiDungHienTai nguoiDung, QuyenLopService quyenLop, DanhSachLopService danhSachLop)
 {
     /// <summary>Số liệu một tháng của một học sinh, tính từ điểm danh và kết quả từng buổi.</summary>
-    private record SoLieu(HocSinh HocSinh, decimal? DiemTrungBinh, short SoBuoiNghi, short SoLoi, short SoLoiDacBiet,
+    public record SoLieu(HocSinh HocSinh, decimal? DiemTrungBinh, short SoBuoiNghi, short SoLoi, short SoLoiDacBiet,
         short? XepHang, bool GoiYYeu);
 
     public async Task<SoHocTapDto> Lay(int lopHocId, short nam, short thang)
@@ -179,7 +179,7 @@ public class SoHocTapService(AppDbContext db, NguoiDungHienTai nguoiDung, QuyenL
         return buoi.Where(x => x.TrangThai == TrangThaiBuoi.ChuaHoc || x.ThieuKetQua).ToList();
     }
 
-    private async Task<List<SoLieu>> TinhSoLieu(int lopHocId, short nam, short thang)
+    public async Task<List<SoLieu>> TinhSoLieu(int lopHocId, short nam, short thang)
     {
         var dau = NgayGio.DauThang(nam, thang);
         var cuoi = NgayGio.CuoiThang(nam, thang);

@@ -31,6 +31,8 @@ Trong `TrungTam.Api`:
 - Khảo sát chất lượng theo chương, nhiều lần thi, chỉ cần đạt một lần.
 - Sổ học tập tháng: điểm trung bình, xếp hạng, nhận xét; chốt sổ và mở lại có lý do.
 - Học phí: duyệt khuyến học, miễn giảm theo môn; phiếu tháng, phiếu học đuổi; thu tiền, tự bỏ khuyến học khi quá hạn; công nợ, quyết toán khi nghỉ hẳn.
+- Rà soát dữ liệu nhập thiếu, tạo cảnh báo cho người phụ trách và tự đóng khi đã nhập đủ.
+- Báo cáo học tập theo trung tâm, cơ sở, lớp, học sinh; danh sách học sinh cần chú ý.
 
 ## Chạy trên máy cá nhân
 
@@ -44,8 +46,11 @@ Cần cài [.NET SDK 10](https://dotnet.microsoft.com/download) và PostgreSQL 1
    cd backend/TrungTam.Api
    dotnet user-secrets set "ConnectionStrings:TrungTam" "Host=localhost;Database=trung_tam;Username=trungtam;Password=MẬT_KHẨU_CSDL"
    dotnet user-secrets set "Jwt:Khoa" "MỘT_CHUỖI_NGẪU_NHIÊN_TỪ_32_KÝ_TỰ"
+   dotnet user-secrets set "KhoaDichVu" "MỘT_CHUỖI_NGẪU_NHIÊN_KHÁC_TỪ_32_KÝ_TỰ"
    dotnet user-secrets set "DuLieuMau:MatKhau" "MẬT_KHẨU_CHO_TÀI_KHOẢN_DÙNG_THỬ"
    ```
+
+   `KhoaDichVu` là khóa để các dịch vụ nội bộ gọi `/api/noi-bo`, không phải mật khẩu của người dùng.
 
 3. Tạo bảng và dữ liệu mẫu, chỉ cần chạy một lần. Toàn bộ là dữ liệu giả.
 

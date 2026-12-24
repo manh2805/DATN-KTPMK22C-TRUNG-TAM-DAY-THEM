@@ -48,3 +48,8 @@ public enum TrangThaiPhieu { ChuaNop, NopMotPhan, DaNop }
 public enum HinhThucThanhToan { TienMat, ChuyenKhoan, TruCoc, TruHoanPhi }
 
 public enum LyDoHoan { NghiHan, HocDuoi }
+
+/// <summary>NghiQuaNua là học sinh nghỉ quá 50% số buổi của tháng.</summary>
+public enum LoaiCanhBao { ThieuDiemDanh, ThieuKetQua, ThieuDiemKscl, ChuaChotSo, ThieuThongTin, NghiQuaNua }
+
+public enum TrangThaiCanhBao { ChuaXuLy, DaXuLy }

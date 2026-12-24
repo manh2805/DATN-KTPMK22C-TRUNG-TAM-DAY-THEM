@@ -161,6 +161,15 @@ public class KsclService(AppDbContext db, QuyenLopService quyenLop, DanhSachLopS
         await db.SaveChangesAsync();
     }
 
+    /// <summary>Số em phải thi mà chưa nhập điểm, cũng chưa ghi vắng. Dùng khi rà soát.</summary>
+    public async Task<int> DemEmChuaNhap(BaiKscl bai)
+    {
+        var hocSinh = await danhSachLop.Lay(bai.LopHocId, bai.NgayThi, bai.NgayThi);
+        var lanDat = (await LayLanDat([bai.ChuongId], hocSinh.Select(x => x.HocSinh.Id).ToList()))[bai.ChuongId].ToList();
+        var daNhap = await db.DiemKscl.Where(x => x.BaiKsclId == bai.Id).Select(x => x.HocSinhId).ToListAsync();
+        return hocSinh.Count(x => PhaiThi(bai, x, lanDat) && !daNhap.Contains(x.HocSinh.Id));
+    }
+
     private async Task<BaiKscl> LayBai(int id) =>
         await db.BaiKscl.Include(x => x.LopHoc).Include(x => x.Chuong)
             .Include(x => x.Diem.OrderBy(d => d.HocSinh.MaHs)).ThenInclude(x => x.HocSinh)
